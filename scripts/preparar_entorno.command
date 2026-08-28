@@ -9,18 +9,42 @@ echo
 
 # ---- 1. Python 3.12 -------------------------------------------------------
 echo "1/4  Buscando Python 3.12…"
+
+es_312() { "$1" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)' 2>/dev/null; }
+
 PY=""
 for candidato in \
     /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 \
-    python3.12
+    /opt/homebrew/bin/python3.12 \
+    /usr/local/bin/python3.12 \
+    "$(command -v python3.12 2>/dev/null || true)" \
+    "$(command -v python3 2>/dev/null || true)"
 do
-    if command -v "$candidato" >/dev/null 2>&1; then PY="$candidato"; break; fi
+    if [ -n "$candidato" ] && [ -x "$candidato" ] && es_312 "$candidato"; then
+        PY="$candidato"; break
+    fi
 done
 
 if [ -z "$PY" ]; then
-    echo "✗  No encontré Python 3.12."
-    echo "   Descárgalo del instalador universal2 de https://www.python.org/downloads/"
-    echo "   (el proyecto está fijado en 3.12 porque PySide6 6.7.3 no soporta 3.13)"
+    echo "✗  No encontré Python 3.12 en esta Mac."
+    echo
+    echo "   Lo que sí hay:"
+    if command -v python3 >/dev/null 2>&1; then
+        echo "     python3 → $(python3 -V 2>&1) en $(command -v python3)"
+    fi
+    if [ -d /Library/Frameworks/Python.framework/Versions ]; then
+        for v in /Library/Frameworks/Python.framework/Versions/*/; do
+            echo "     instalado de python.org → $(basename "$v")"
+        done
+    fi
+    echo
+    echo "   Descarga el INSTALADOR (.pkg), no el código fuente (.tgz):"
+    echo "     https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg"
+    echo
+    echo "   3.12.10 es la última 3.12 con instalador binario; de ahí en adelante"
+    echo "   python.org solo publica código fuente. Es universal2 (Intel y Apple"
+    echo "   Silicon) y sirve desde macOS 10.13, así que es la misma que va en la"
+    echo "   Mac del cliente."
     exit 1
 fi
 echo "    ✓ $("$PY" -V) en $PY"

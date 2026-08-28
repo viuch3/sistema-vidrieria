@@ -36,7 +36,7 @@ x86_64**, sin compilar nada en la máquina vieja.
 
 | Paquete | Versión | Rueda macOS | Sirve en |
 |---|---|---|---|
-| Python | **3.12.x** (instalador universal2 de python.org) | — | Intel y ARM |
+| Python | **3.12.10** (`python-3.12.10-macos11.pkg`, universal2, macOS 10.13+) | — | Intel y ARM |
 | PySide6 | **6.7.3** | `macosx_11_0_universal2`, `cp39-abi3` | macOS 11+ (Big Sur, Monterey) — Intel y ARM |
 | psycopg (binary) | **3.3.x** | `macosx_10_13_x86_64` (cp312) y `macosx_11_0_arm64` | Intel y ARM |
 | SQLAlchemy | **2.0.x** | — | Ambas |
@@ -48,6 +48,9 @@ Notas:
 
 - PySide6 6.7.3 es la **última versión que exige Python < 3.13**, por eso el proyecto
   se fija en Python 3.12 y no en 3.13.
+- **3.12.10 es la última 3.12 con instalador binario.** De 3.12.11 en adelante
+  python.org publica solo código fuente (`.tgz`), que no sirve para instalar: hay que
+  bajar `python-3.12.10-macos11.pkg`.
 - Se usa el instalador de **python.org**, no Homebrew: Homebrew en Macs viejas ya no
   garantiza binarios precompilados y termina compilando durante horas.
 - Postgres.app instala PostgreSQL como una aplicación normal: se arrastra a

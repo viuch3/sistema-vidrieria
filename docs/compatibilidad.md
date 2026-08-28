@@ -79,28 +79,43 @@ hecho.
 Mientras tanto, el prototipo se demuestra en la MacBook M3. La demo no depende de la
 máquina del cliente.
 
-## Cómo llegará el programa a la Mac del cliente
+## Cómo llega el programa a la Mac del cliente
 
-No se puede empaquetar un `.app` de Intel desde una Mac M3 (PyInstaller no cruza
-arquitecturas). Las opciones, en orden de preferencia:
+No se puede empaquetar un `.app` de Intel desde una Mac M3: PyInstaller no cruza
+arquitecturas. Se descartó también la rueda universal2 para todo, que es frágil y no
+aporta nada frente a la opción elegida.
 
-1. **Script de instalación** (`scripts/instalar.command`): instala Python 3.12 y
-   Postgres.app, crea el entorno virtual, instala las dependencias fijadas, crea la
-   base y deja un acceso directo en el Escritorio. Es lo más simple y lo más fácil de
-   arreglar en sitio.
-2. **Empaquetar en la propia Mac del cliente** con PyInstaller la primera vez, y luego
-   entregar actualizaciones por script.
-3. Rueda universal2 para todo y `.app` universal — posible, pero frágil y no aporta
-   nada frente a la opción 1.
+**`scripts/instalar.command`**: comprueba Python 3.12 y Postgres.app, crea el entorno,
+instala las dependencias fijadas, crea la base, aplica las migraciones y deja dos
+accesos en el Escritorio (abrir el programa y respaldar). Es lo más simple y lo más
+fácil de arreglar estando en el taller.
 
-Se decide en el Hito 8, cuando ya se conozca el sistema operativo real.
+Necesita internet una sola vez. Si esa Mac no tiene conexión, el plan B es bajar las
+ruedas por adelantado desde el equipo de desarrollo, forzando la plataforma del
+cliente:
+
+```bash
+pip download -d vendor --only-binary=:all: \
+    --platform macosx_11_0_universal2 --platform macosx_10_13_x86_64 \
+    --python-version 3.12 --implementation cp .
+```
+
+y luego instalar con `pip install --no-index --find-links vendor .` en esa máquina.
 
 ## Respaldos
 
-La base de datos vive solo en esa máquina. Desde el primer día de uso real debe haber
-un `scripts/respaldo.command` que ejecute `pg_dump` a una carpeta con fecha, y una
-instrucción clara al cliente sobre a dónde copiar esa carpeta (USB o nube). Sin esto,
-un disco dañado en un Mac de 2015 borra el historial del negocio.
+La base de datos vive solo en esa máquina. `scripts/respaldo.command` ejecuta `pg_dump`
+en formato comprimido a `~/Respaldos Vidrieria`, con la fecha en el nombre, y conserva
+los últimos 30. `scripts/restaurar.command` hace el camino de vuelta.
+
+Dos cosas que hay que decirle al cliente, y que están impresas en la salida del script:
+
+1. El respaldo queda en el mismo disco que la base. **Hay que copiarlo a una USB o a la
+   nube.** Un respaldo que vive en el disco que se daña no es un respaldo.
+2. Hay que **probar la restauración** antes de necesitarla. Un respaldo que nunca se
+   restauró no se sabe si sirve.
+
+Sin esto, un disco dañado en un Mac de 2015 borra el historial del negocio.
 
 ## Fuentes
 

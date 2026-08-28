@@ -103,3 +103,20 @@ y **[Postgres.app](https://postgresapp.com)** abierto al menos una vez.
 Mac del cliente: si esas tres cosas funcionan ahí, el resto del proyecto también.
 
 Para cambiar la conexión a la base, copia `.env.ejemplo` como `.env` y edítalo.
+
+## En la máquina del cliente
+
+```bash
+./scripts/instalar.command      # Python, Postgres.app, dependencias, base y accesos
+./scripts/respaldo.command      # copia comprimida a ~/Respaldos Vidrieria
+./scripts/restaurar.command     # vuelve al último respaldo (o al que se le indique)
+```
+
+`instalar.command` deja dos accesos en el Escritorio: **Vidriería** para abrir el
+programa y **Respaldo Vidriería** para la copia de seguridad. Necesita internet una
+sola vez, para bajar las dependencias.
+
+El respaldo se guarda en el mismo computador, así que **hay que copiarlo a una USB o a
+la nube**: un respaldo que vive en el disco que se daña no es un respaldo. Y conviene
+probar `restaurar.command` antes de necesitarlo — un respaldo que nunca se restauró no
+se sabe si sirve.

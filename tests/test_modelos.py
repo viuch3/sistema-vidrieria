@@ -54,3 +54,16 @@ def test_no_se_puede_borrar_un_material_usado_en_una_receta():
 def test_una_variable_no_se_repite_dentro_del_mismo_producto():
     nombres = {r.name for r in Base.metadata.tables["producto_variable"].constraints}
     assert "variable_unica_por_producto" in nombres
+
+
+def test_la_migracion_no_prefija_los_check_a_mano():
+    """La convención del metadata ya antepone 'ck_<tabla>_' a cada CHECK.
+
+    Escribirlo también en la migración genera 'ck_material_ck_material_…' y
+    'alembic check' reporta la diferencia. Esta prueba evita repetir ese error.
+    """
+    from pathlib import Path
+
+    migraciones = Path(__file__).resolve().parents[1] / "src/vidrieria/db/migrations/versions"
+    for archivo in migraciones.glob("*.py"):
+        assert 'name="ck_' not in archivo.read_text(), archivo.name

@@ -18,7 +18,17 @@ from __future__ import annotations
 import enum
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Enum, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Enum,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from vidrieria.db.base import Base, MarcasDeTiempo
@@ -77,6 +87,7 @@ class Material(Base, MarcasDeTiempo):
     """Algo que se compra y se consume: un perfil, un vidrio, un accesorio."""
 
     __tablename__ = "material"
+    __table_args__ = (CheckConstraint("precio_unitario >= 0", name="precio_no_negativo"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nombre: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)

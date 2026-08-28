@@ -19,6 +19,10 @@ depends_on: str | Sequence[str] | None = None
 
 # Los enums se guardan como texto con un CHECK, no como tipo nativo de PostgreSQL:
 # agregar un valor después es recrear una restricción y no un ALTER TYPE.
+#
+# Ojo con los nombres: la convención del metadata ya antepone "ck_<tabla>_", así que
+# aquí se pasa el nombre pelado. Escribir "ck_material_tipo_material" produce
+# "ck_material_ck_material_tipo_material" y 'alembic check' lo reporta como diferencia.
 TIPOS_MATERIAL = ("PERFIL", "VIDRIO", "ACCESORIO", "INSUMO")
 UNIDADES = ("ML", "M2", "UNIDAD")
 
@@ -55,9 +59,9 @@ def upgrade() -> None:
         sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.PrimaryKeyConstraint("id", name="pk_material"),
         sa.UniqueConstraint("nombre", name="uq_material_nombre"),
-        sa.CheckConstraint(_en("tipo", TIPOS_MATERIAL), name="ck_material_tipo_material"),
-        sa.CheckConstraint(_en("unidad", UNIDADES), name="ck_material_unidad_medida"),
-        sa.CheckConstraint("precio_unitario >= 0", name="ck_material_precio_no_negativo"),
+        sa.CheckConstraint(_en("tipo", TIPOS_MATERIAL), name="tipo_material"),
+        sa.CheckConstraint(_en("unidad", UNIDADES), name="unidad_medida"),
+        sa.CheckConstraint("precio_unitario >= 0", name="precio_no_negativo"),
     )
 
     op.create_table(

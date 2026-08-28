@@ -48,7 +48,7 @@ Cada hito termina en commits revisables y deja la aplicación funcionando.
 
 ## Stack
 
-Python 3.12 · PySide6 6.7.3 (Qt) · PostgreSQL 16 · SQLAlchemy 2 + Alembic · ReportLab
+Python 3.12 · PySide6 6.7.3 (Qt) · PostgreSQL 18 · SQLAlchemy 2 + Alembic · ReportLab
 
 ⚠️ Las versiones están **fijadas** para que la app corra en la Mac 2014-2015 del
 cliente. Lee [docs/compatibilidad.md](docs/compatibilidad.md) antes de instalar o

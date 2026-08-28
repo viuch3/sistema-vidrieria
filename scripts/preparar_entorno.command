@@ -62,8 +62,12 @@ echo "    ✓ instaladas"
 
 # ---- 4. Base de datos -----------------------------------------------------
 echo "4/4  Base de datos…"
-BIN_POSTGRES="/Applications/Postgres.app/Contents/Versions/latest/bin"
-[ -d "$BIN_POSTGRES" ] && export PATH="$BIN_POSTGRES:$PATH"
+for app in /Applications/Postgres.app "$HOME/Applications/Postgres.app"; do
+    if [ -d "$app/Contents/Versions/latest/bin" ]; then
+        export PATH="$app/Contents/Versions/latest/bin:$PATH"
+        break
+    fi
+done
 
 NOMBRE_BASE="${VIDRIERIA_DB_NOMBRE:-vidrieria_dev}"
 if command -v createdb >/dev/null 2>&1; then
@@ -74,7 +78,11 @@ if command -v createdb >/dev/null 2>&1; then
     fi
 else
     echo "    ⚠ no encontré 'createdb'."
-    echo "      Instala Postgres.app desde https://postgresapp.com y ábrelo una vez."
+    echo "      1. Descarga Postgres.app de https://postgresapp.com"
+    echo "      2. Arrástrala a Aplicaciones y ábrela"
+    echo "      3. Pulsa 'Initialize' (sin ese paso no hay servidor)"
+    echo "      4. Vuelve a correr este script"
+    echo "      No hace falta tocar el PATH del sistema: este script busca sola la app."
 fi
 
 echo

@@ -42,7 +42,7 @@ x86_64**, sin compilar nada en la máquina vieja.
 | SQLAlchemy | **2.0.x** | — | Ambas |
 | Alembic | **1.x** | — | Ambas |
 | ReportLab | **5.x** | `py3-none-any` (Python puro) | Ambas |
-| PostgreSQL | **16**, vía Postgres.app **2.9.6** | App universal, requiere macOS 10.15+ | Intel y ARM |
+| PostgreSQL | **18**, vía Postgres.app **2.9.6** | App universal, requiere macOS 10.15+ | Intel y ARM |
 
 Notas:
 

@@ -57,12 +57,22 @@ class UnidadMedida(enum.StrEnum):
 
 
 def _enum_texto(clase: type[enum.Enum], nombre: str) -> Enum:
-    """Guarda el enum como texto con un CHECK, no como tipo nativo de PostgreSQL.
+    """Guarda el enum como VARCHAR, no como tipo nativo de PostgreSQL.
 
     Agregar un valor nuevo a un tipo ENUM de PostgreSQL obliga a un ALTER TYPE; con
     un CHECK basta con recrear la restricción, que es mucho más fácil de migrar.
+
+    Ojo: desde SQLAlchemy 1.4 este tipo **no** crea el CHECK por su cuenta. Hay que
+    declararlo aparte con `_check_enum`, o la base terminará con una restricción que
+    el modelo no conoce y `alembic check` la reportará como sobrante.
     """
     return Enum(clase, native_enum=False, length=20, validate_strings=True, name=nombre)
+
+
+def _check_enum(columna: str, clase: type[enum.Enum], nombre: str) -> CheckConstraint:
+    """CHECK que limita una columna de texto a los valores del enum."""
+    valores = ", ".join(f"'{miembro.value}'" for miembro in clase)
+    return CheckConstraint(f"{columna} IN ({valores})", name=nombre)
 
 
 class Parametro(Base, MarcasDeTiempo):
@@ -87,7 +97,11 @@ class Material(Base, MarcasDeTiempo):
     """Algo que se compra y se consume: un perfil, un vidrio, un accesorio."""
 
     __tablename__ = "material"
-    __table_args__ = (CheckConstraint("precio_unitario >= 0", name="precio_no_negativo"),)
+    __table_args__ = (
+        _check_enum("tipo", TipoMaterial, "tipo_material"),
+        _check_enum("unidad", UnidadMedida, "unidad_medida"),
+        CheckConstraint("precio_unitario >= 0", name="precio_no_negativo"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nombre: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)

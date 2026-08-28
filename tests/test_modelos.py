@@ -67,3 +67,20 @@ def test_la_migracion_no_prefija_los_check_a_mano():
     migraciones = Path(__file__).resolve().parents[1] / "src/vidrieria/db/migrations/versions"
     for archivo in migraciones.glob("*.py"):
         assert 'name="ck_' not in archivo.read_text(), archivo.name
+
+
+def test_material_declara_sus_check_en_el_modelo():
+    """El modelo y la migración tienen que declarar las mismas restricciones.
+
+    Si solo las crea la migración, la base queda con un CHECK que las clases no
+    conocen y 'alembic check' lo reporta como sobrante en cada corrida.
+    """
+    from sqlalchemy import CheckConstraint
+
+    nombres = {
+        str(restriccion.name)
+        for restriccion in Base.metadata.tables["material"].constraints
+        if isinstance(restriccion, CheckConstraint)
+    }
+    for esperado in ("tipo_material", "unidad_medida", "precio_no_negativo"):
+        assert any(nombre.endswith(esperado) for nombre in nombres), (esperado, nombres)

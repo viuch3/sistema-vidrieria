@@ -8,7 +8,7 @@ computador del taller. Aquí se interpreta a mano, permitiendo solo aritmética.
 Qué se puede escribir:
 
     números                 1, 2.5, 0.19
-    variables               ancho, alto, cantidad + las que declare el producto
+    variables               ancho, alto + las que declare el producto (naves, etc.)
     operadores              + - * / % ( )  y potencia con exponente entero pequeño
     funciones               redondear(x, decimales=0), techo(x), piso(x),
                             minimo(a, b, ...), maximo(a, b, ...)
@@ -32,7 +32,12 @@ LARGO_MAXIMO = 200
 EXPONENTE_MAXIMO = 4
 
 #: Variables que existen en cualquier producto, sin necesidad de declararlas.
-VARIABLES_BASE: tuple[str, ...] = ("ancho", "alto", "cantidad")
+#:
+#: `cantidad` NO está aquí a propósito. Las fórmulas describen **una unidad** del
+#: producto y el motor de precios multiplica por la cantidad cotizada. Si `cantidad`
+#: fuera una variable, escribir "2 * (ancho + alto) * cantidad" haría que el consumo
+#: se contara dos veces, y ese error es invisible hasta que llega la factura.
+VARIABLES_BASE: tuple[str, ...] = ("ancho", "alto")
 
 
 class FormulaInvalida(ValueError):
@@ -214,8 +219,8 @@ def validar(formula: str, variables: Iterable[str] = ()) -> None:
 def evaluar(formula: str, valores: Mapping[str, Decimal | int | str]) -> Decimal:
     """Calcula la fórmula con medidas concretas.
 
-    `valores` debe traer al menos ancho, alto y cantidad, más las variables que el
-    producto declare.
+    `valores` debe traer al menos ancho y alto, más las variables que el producto
+    declare. El resultado es el consumo de **una** unidad.
     """
     convertidos = {nombre: Decimal(str(valor)) for nombre, valor in valores.items()}
     return _evaluar_nodo(_analizar(formula), convertidos)

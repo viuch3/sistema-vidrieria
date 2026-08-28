@@ -12,7 +12,7 @@ import pytest
 
 from vidrieria.core.formulas import FormulaInvalida, evaluar, validar, variables_usadas
 
-VENTANA = {"ancho": "1.20", "alto": "1.50", "cantidad": "1", "naves": "2"}
+VENTANA = {"ancho": "1.20", "alto": "1.50", "naves": "2"}
 
 
 # --- cálculo ---------------------------------------------------------------
@@ -117,7 +117,14 @@ def test_validar_rechaza_una_variable_no_declarada():
 
 def test_validar_no_necesita_medidas_reales():
     """Se llama al guardar la receta, cuando todavía no hay cotización."""
-    validar("ancho * alto * cantidad")
+    validar("ancho * alto")
+
+
+def test_cantidad_no_es_una_variable_de_formula():
+    """El motor multiplica por la cantidad; si además se pudiera escribir en la
+    fórmula, el consumo se contaría dos veces."""
+    with pytest.raises(FormulaInvalida):
+        validar("ancho * alto * cantidad")
 
 
 def test_variables_usadas_ignora_los_nombres_de_funcion():

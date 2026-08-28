@@ -1,0 +1,66 @@
+"""Saldos y abonos: la plata que se queda en la calle."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+import pytest
+
+from vidrieria.core.cartera import PagoInvalido, cubre_anticipo, resumir, validar_abono
+
+TOTAL = Decimal("444036.60")
+
+
+def test_sin_abonos_se_debe_todo():
+    resumen = resumir(TOTAL, [])
+    assert resumen.pagado == Decimal("0.00")
+    assert resumen.saldo == TOTAL
+    assert not resumen.esta_pagado
+
+
+def test_suma_varios_abonos():
+    resumen = resumir(TOTAL, [Decimal("200000"), Decimal("44036.60")])
+    assert resumen.pagado == Decimal("244036.60")
+    assert resumen.saldo == Decimal("200000.00")
+
+
+def test_queda_pagado_cuando_no_falta_nada():
+    resumen = resumir(TOTAL, [TOTAL])
+    assert resumen.saldo == Decimal("0.00")
+    assert resumen.esta_pagado
+
+
+def test_el_anticipo_del_cincuenta_por_ciento():
+    mitad = resumir(TOTAL, [Decimal("222018.30")])
+    assert cubre_anticipo(mitad, Decimal("0.5"))
+
+    poquito = resumir(TOTAL, [Decimal("222018.29")])
+    assert not cubre_anticipo(poquito, Decimal("0.5"))
+
+
+def test_un_trabajo_en_cero_nunca_cubre_anticipo():
+    """Evita que un error de cálculo mande a producción algo sin cobrar."""
+    assert not cubre_anticipo(resumir(Decimal("0"), []), Decimal("0.5"))
+
+
+def test_no_se_registra_un_abono_de_cero_ni_negativo():
+    resumen = resumir(TOTAL, [])
+    for monto in (Decimal("0"), Decimal("-1000")):
+        with pytest.raises(PagoInvalido):
+            validar_abono(monto, resumen)
+
+
+def test_no_se_cobra_de_mas_por_accidente():
+    resumen = resumir(TOTAL, [Decimal("400000")])
+    with pytest.raises(PagoInvalido) as error:
+        validar_abono(Decimal("100000"), resumen)
+    assert "mayor que el saldo" in str(error.value)
+
+
+def test_se_puede_cobrar_de_mas_a_propósito():
+    resumen = resumir(TOTAL, [Decimal("400000")])
+    assert validar_abono(Decimal("100000"), resumen, permitir_exceso=True) == Decimal("100000.00")
+
+
+def test_los_abonos_se_redondean_al_centavo():
+    assert validar_abono(Decimal("1000.005"), resumir(TOTAL, [])) == Decimal("1000.01")

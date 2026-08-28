@@ -8,8 +8,11 @@ internet, sin servidor externo, sin navegador.
 
 ## Estado
 
-🚧 Construyendo el **prototipo** para presentarle al cliente. Todavía no hay código de
-aplicación.
+🚧 Construyendo el **prototipo** para presentarle al cliente.
+
+**Hito 1 terminado:** entorno con versiones fijadas, esqueleto de capas, ventana que
+abre y prueba de humo. **Siguiente:** Hito 2 — materiales, productos y editor de
+recetas.
 
 ## La idea que define el producto
 
@@ -32,7 +35,7 @@ programa se adapta a cómo cotiza él, no al revés.
 
 | Hito | Qué entrega | Se puede mostrar |
 |---|---|---|
-| 1 | Entorno, estructura, conexión a la base, ventana que abre | — |
+| 1 ✅ | Entorno, estructura, conexión a la base, ventana que abre | — |
 | 2 | Materiales, productos y **editor de recetas con fórmulas** | ✅ el corazón |
 | 3 | Motor de cálculo con tests (desperdicio, m² mínimo, margen, IVA) | — |
 | 4 | Clientes y cotizador con total en vivo | ✅ |
@@ -82,4 +85,18 @@ código hable como el taller.
 
 ## Cómo ejecutarlo
 
-Pendiente — se define en el Hito 1.
+Requisitos: **Python 3.12** (instalador universal2 de [python.org](https://www.python.org/downloads/))
+y **[Postgres.app](https://postgresapp.com)** abierto al menos una vez.
+
+```bash
+./scripts/preparar_entorno.command          # crea .venv, instala todo y crea la base
+./.venv/bin/vidrieria                       # abre la aplicación
+./.venv/bin/pytest                          # corre las pruebas
+./.venv/bin/ruff check .                    # revisa el estilo del código
+./.venv/bin/python scripts/prueba_humo.py   # verifica Qt + PostgreSQL + PDF
+```
+
+`prueba_humo.py` es el script que hay que correr el primer día que tengamos enfrente la
+Mac del cliente: si esas tres cosas funcionan ahí, el resto del proyecto también.
+
+Para cambiar la conexión a la base, copia `.env.ejemplo` como `.env` y edítalo.

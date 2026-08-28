@@ -1,0 +1,44 @@
+[project]
+name = "sistema-vidrieria"
+version = "0.1.0"
+description = "Gestión de cotizaciones, taller y cartera para carpintería de aluminio y vidrio"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+
+# ⚠️ Versiones fijadas a propósito. Ver docs/compatibilidad.md antes de tocarlas:
+# la app debe correr en una Mac Intel 2014-2015 que no pasa de macOS 12.
+dependencies = [
+    "PySide6==6.7.3",            # última con rueda macosx_11_0_universal2
+    "SQLAlchemy>=2.0,<2.1",
+    "alembic>=1.13,<2.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "reportlab>=4.2,<6.0",
+    "python-dotenv>=1.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9.0",
+    "ruff>=0.6,<1.0",
+]
+
+[project.scripts]
+vidrieria = "vidrieria.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

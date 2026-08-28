@@ -246,3 +246,13 @@ def test_ingresos_del_periodo(sesion, taller):
 
     _, total_mes = cotizaciones.ingresos(sesion, hoy - timedelta(days=30), hoy)
     assert total_mes == Decimal("150000.00")
+
+
+def test_simular_calcula_sin_guardar_nada(sesion, taller):
+    """Es lo que alimenta el precio en vivo del cotizador."""
+    antes = len(cotizaciones.tablero(sesion)[Estado.APROBADA])
+    calculo = cotizaciones.simular(
+        sesion, Renglon(taller["producto"].id, "1.20", "1.50", cantidad=2, variables={"naves": 2})
+    )
+    assert calculo.resultado.total == TOTAL_ESPERADO
+    assert len(cotizaciones.tablero(sesion)[Estado.APROBADA]) == antes

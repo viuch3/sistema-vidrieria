@@ -10,9 +10,10 @@ internet, sin servidor externo, sin navegador.
 
 🚧 Construyendo el **prototipo** para presentarle al cliente.
 
-**Hito 1 terminado:** entorno con versiones fijadas, esqueleto de capas, ventana que
-abre y prueba de humo. **Siguiente:** Hito 2 — materiales, productos y editor de
-recetas.
+**Hitos 1 a 7 terminados.** El prototipo está completo: se configuran materiales y
+recetas, se cotiza, salen los dos PDF, el tablero mueve los trabajos y la cartera
+muestra los saldos. Falta el Hito 8 —datos reales, pulido y prueba en la Mac del
+cliente—, que solo se puede hacer con esa máquina delante.
 
 ## La idea que define el producto
 
@@ -36,12 +37,12 @@ programa se adapta a cómo cotiza él, no al revés.
 | Hito | Qué entrega | Se puede mostrar |
 |---|---|---|
 | 1 ✅ | Entorno, estructura, conexión a la base, ventana que abre | — |
-| 2 | Materiales, productos y **editor de recetas con fórmulas** | ✅ el corazón |
-| 3 | Motor de cálculo con tests (desperdicio, m² mínimo, margen, IVA) | — |
-| 4 | Clientes y cotizador con total en vivo | ✅ |
-| 5 | PDF de cotización con logo · orden de taller **sin precios** | ✅ el gancho |
-| 6 | Tablero de estados de obra | ✅ |
-| 7 | Anticipos, abonos y panel de saldos | ✅ |
+| 2 ✅ | Materiales, productos y **editor de recetas con fórmulas** | ✅ el corazón |
+| 3 ✅ | Motor de cálculo con tests (desperdicio, m² mínimo, margen, IVA) | — |
+| 4 ✅ | Clientes y cotizador con total en vivo | ✅ |
+| 5 ✅ | PDF de cotización · orden de taller **sin precios** | ✅ el gancho |
+| 6 ✅ | Tablero de estados de obra | ✅ |
+| 7 ✅ | Anticipos, abonos y panel de saldos | ✅ |
 | 8 | Datos de ejemplo, pulido visual y prueba en una Mac vieja | ✅ demo |
 
 Cada hito termina en commits revisables y deja la aplicación funcionando.
@@ -89,7 +90,9 @@ Requisitos: **Python 3.12** (instalador universal2 de [python.org](https://www.p
 y **[Postgres.app](https://postgresapp.com)** abierto al menos una vez.
 
 ```bash
-./scripts/preparar_entorno.command          # crea .venv, instala todo y crea la base
+./scripts/preparar_entorno.command          # crea .venv, instala todo y crea las bases
+./.venv/bin/alembic upgrade head            # crea las tablas
+./.venv/bin/python scripts/datos_ejemplo.py # carga un taller de ejemplo
 ./.venv/bin/vidrieria                       # abre la aplicación
 ./.venv/bin/pytest                          # corre las pruebas
 ./.venv/bin/ruff check .                    # revisa el estilo del código

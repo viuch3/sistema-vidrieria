@@ -15,14 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from vidrieria.core.formulas import validar, validar_nombre_variable
-from vidrieria.db.modelos import (
-    Material,
-    Producto,
-    ProductoVariable,
-    RecetaLinea,
-    TipoMaterial,
-    UnidadMedida,
-)
+from vidrieria.core.tipos import TipoMaterial, UnidadMedida
+from vidrieria.db.modelos import Material, Producto, ProductoVariable, RecetaLinea
 
 
 class DatosInvalidos(ValueError):
@@ -92,6 +86,38 @@ def actualizar_precio(sesion: Session, material: Material, precio: Decimal | int
     if nuevo < 0:
         raise DatosInvalidos("El precio no puede ser negativo.")
     material.precio_unitario = nuevo
+    sesion.flush()
+    return material
+
+
+def actualizar_material(sesion: Session, material: Material, **campos) -> Material:
+    """Cambia los datos de un material ya existente.
+
+    Cambiar el precio solo afecta a las cotizaciones nuevas: las anteriores guardan
+    su propia copia.
+    """
+    if "nombre" in campos:
+        nombre = (campos.pop("nombre") or "").strip()
+        if not nombre:
+            raise DatosInvalidos("El material necesita un nombre.")
+        material.nombre = nombre
+    if "tipo" in campos:
+        material.tipo = TipoMaterial(campos.pop("tipo"))
+    if "unidad" in campos:
+        material.unidad = UnidadMedida(campos.pop("unidad"))
+    if "precio_unitario" in campos:
+        actualizar_precio(sesion, material, campos.pop("precio_unitario"))
+    if "desperdicio_pct" in campos:
+        valor = campos.pop("desperdicio_pct")
+        material.desperdicio_pct = None if valor is None else Decimal(str(valor))
+    if "notas" in campos:
+        material.notas = (campos.pop("notas") or "").strip() or None
+    if "activo" in campos:
+        material.activo = bool(campos.pop("activo"))
+
+    if campos:
+        raise DatosInvalidos(f"«{sorted(campos)[0]}» no es un dato del material.")
+
     sesion.flush()
     return material
 
@@ -214,6 +240,27 @@ def definir_receta(sesion: Session, producto: Producto, lineas: Iterable[LineaNu
         raise DatosInvalidos("Un producto sin receta no se puede cotizar.")
 
     producto.receta = nuevas
+    sesion.flush()
+    return producto
+
+
+def actualizar_producto(sesion: Session, producto: Producto, **campos) -> Producto:
+    if "nombre" in campos:
+        nombre = (campos.pop("nombre") or "").strip()
+        if not nombre:
+            raise DatosInvalidos("El producto necesita un nombre.")
+        producto.nombre = nombre
+    if "descripcion" in campos:
+        producto.descripcion = (campos.pop("descripcion") or "").strip() or None
+    if "margen_pct" in campos:
+        valor = campos.pop("margen_pct")
+        producto.margen_pct = None if valor is None else Decimal(str(valor))
+    if "activo" in campos:
+        producto.activo = bool(campos.pop("activo"))
+
+    if campos:
+        raise DatosInvalidos(f"«{sorted(campos)[0]}» no es un dato del producto.")
+
     sesion.flush()
     return producto
 

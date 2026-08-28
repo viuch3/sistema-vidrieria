@@ -11,8 +11,9 @@ Variables disponibles en toda fórmula, siempre:
 
 Más las que el producto declare en `ProductoVariable` (por ejemplo `naves`).
 
-`Estado` no se define aquí sino en `core.estados`: es una regla del negocio y las
-reglas viven en core. Esta capa solo la persiste.
+`Estado`, `TipoMaterial`, `UnidadMedida` y `MedioPago` no se definen aquí sino en
+`core`: son reglas del negocio y las reglas viven en core. Esta capa solo las
+persiste, y las reexporta para que quien ya trabaja con los modelos las encuentre.
 """
 
 from __future__ import annotations
@@ -37,29 +38,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from vidrieria.core.estados import Estado
+from vidrieria.core.tipos import MedioPago, TipoMaterial, UnidadMedida
 from vidrieria.db.base import Base, MarcasDeTiempo
 
 # Dinero y cantidades: nunca Float. Ver docs/decisiones.md, punto 4.
 DINERO = Numeric(14, 2)
 CANTIDAD = Numeric(12, 4)
 PORCENTAJE = Numeric(6, 4)  # 0.1900 = 19 %
-
-
-class TipoMaterial(enum.StrEnum):
-    """Familias de material. Definen cómo se compra, no cómo se calcula."""
-
-    PERFIL = "PERFIL"
-    VIDRIO = "VIDRIO"
-    ACCESORIO = "ACCESORIO"
-    INSUMO = "INSUMO"
-
-
-class UnidadMedida(enum.StrEnum):
-    """Unidad en la que se cotiza el material."""
-
-    ML = "ML"  # metro lineal
-    M2 = "M2"  # metro cuadrado
-    UNIDAD = "UNIDAD"
 
 
 def _enum_texto(clase: type[enum.Enum], nombre: str) -> Enum:
@@ -223,15 +208,6 @@ class RecetaLinea(Base, MarcasDeTiempo):
 # ---------------------------------------------------------------------------
 # Comercial: clientes, cotizaciones y pagos
 # ---------------------------------------------------------------------------
-
-
-class MedioPago(enum.StrEnum):
-    """Cómo entró la plata."""
-
-    EFECTIVO = "EFECTIVO"
-    TRANSFERENCIA = "TRANSFERENCIA"
-    TARJETA = "TARJETA"
-    OTRO = "OTRO"
 
 
 class Cliente(Base, MarcasDeTiempo):

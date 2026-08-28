@@ -23,11 +23,11 @@ from vidrieria.core.precios import (
     ResultadoItem,
     calcular_item,
 )
+from vidrieria.core.tipos import MedioPago
 from vidrieria.db.modelos import (
     Cotizacion,
     CotizacionItem,
     ItemMaterial,
-    MedioPago,
     Pago,
     Producto,
 )
@@ -122,9 +122,17 @@ def _receta_para_calculo(producto: Producto) -> list[LineaReceta]:
     return lineas
 
 
-def _armar_item(
-    sesion: Session, renglon: Renglon, opciones: Parametros, orden: int
-) -> CotizacionItem:
+@dataclass(frozen=True)
+class Calculo:
+    """Un renglón ya calculado, todavía sin guardar."""
+
+    producto: Producto
+    medidas: dict[str, Decimal]
+    cantidad: Decimal
+    resultado: ResultadoItem
+
+
+def _calcular(sesion: Session, renglon: Renglon, opciones: Parametros) -> Calculo:
     producto = sesion.get(Producto, renglon.producto_id)
     if producto is None:
         raise DatosInvalidos(f"No existe el producto {renglon.producto_id}.")
@@ -135,19 +143,36 @@ def _armar_item(
     cantidad = _positivo(renglon.cantidad, "La cantidad")
     receta = _receta_para_calculo(producto)
 
-    resultado: ResultadoItem = calcular_item(
+    resultado = calcular_item(
         receta, medidas, opciones, cantidad=cantidad, margen_pct=producto.margen_pct
     )
+    return Calculo(producto=producto, medidas=medidas, cantidad=cantidad, resultado=resultado)
+
+
+def simular(sesion: Session, renglon: Renglon) -> Calculo:
+    """Calcula un renglón sin guardar nada.
+
+    Es lo que usa el cotizador para mostrar el precio mientras se escriben las
+    medidas, y la pantalla de recetas para probar una fórmula recién escrita.
+    """
+    return _calcular(sesion, renglon, parametros.parametros_de_calculo(sesion))
+
+
+def _armar_item(
+    sesion: Session, renglon: Renglon, opciones: Parametros, orden: int
+) -> CotizacionItem:
+    calculo = _calcular(sesion, renglon, opciones)
+    resultado = calculo.resultado
 
     item = CotizacionItem(
-        producto_id=producto.id,
-        descripcion=producto.nombre,
-        ancho=medidas["ancho"],
-        alto=medidas["alto"],
-        cantidad=cantidad,
+        producto_id=calculo.producto.id,
+        descripcion=calculo.producto.nombre,
+        ancho=calculo.medidas["ancho"],
+        alto=calculo.medidas["alto"],
+        cantidad=calculo.cantidad,
         variables={
             nombre: str(valor)
-            for nombre, valor in medidas.items()
+            for nombre, valor in calculo.medidas.items()
             if nombre not in ("ancho", "alto")
         },
         costo_materiales=resultado.costo_materiales,
@@ -175,7 +200,7 @@ def _armar_item(
             orden=posicion,
         )
         for posicion, (linea_receta, consumo) in enumerate(
-            zip(producto.receta, resultado.consumos, strict=True)
+            zip(calculo.producto.receta, resultado.consumos, strict=True)
         )
     ]
     return item
@@ -237,6 +262,26 @@ def crear(
     return cotizacion
 
 
+def obtener(sesion: Session, cotizacion_id: int) -> Cotizacion:
+    """Trae la cotización con todo lo que necesitan los documentos ya cargado.
+
+    Sin esto, generar un PDF fuera de la sesión revienta con DetachedInstanceError al
+    recorrer los renglones, y dentro de la sesión hace una consulta por cada uno.
+    """
+    cotizacion = sesion.scalar(
+        select(Cotizacion)
+        .where(Cotizacion.id == cotizacion_id)
+        .options(
+            selectinload(Cotizacion.cliente),
+            selectinload(Cotizacion.items).selectinload(CotizacionItem.materiales),
+            selectinload(Cotizacion.pagos),
+        )
+    )
+    if cotizacion is None:
+        raise DatosInvalidos(f"No existe la cotización {cotizacion_id}.")
+    return cotizacion
+
+
 def reemplazar_renglones(
     sesion: Session, cotizacion: Cotizacion, renglones: Iterable[Renglon]
 ) -> Cotizacion:
@@ -281,6 +326,22 @@ def cambiar_estado(sesion: Session, cotizacion: Cotizacion, nuevo: Estado) -> Co
     cotizacion.estado = nuevo
     sesion.flush()
     return cotizacion
+
+
+def todas(sesion: Session) -> Sequence[Cotizacion]:
+    """Todas las cotizaciones vivas, con cliente y pagos ya cargados.
+
+    Excluye las anuladas: ocupan espacio en el tablero y no hay nada que hacer con
+    ellas.
+    """
+    return list(
+        sesion.scalars(
+            select(Cotizacion)
+            .where(Cotizacion.estado != str(Estado.ANULADA))
+            .options(selectinload(Cotizacion.cliente), selectinload(Cotizacion.pagos))
+            .order_by(Cotizacion.fecha.desc(), Cotizacion.numero.desc())
+        )
+    )
 
 
 def tablero(sesion: Session) -> dict[Estado, list[Cotizacion]]:
@@ -360,7 +421,7 @@ def ingresos(sesion: Session, desde: date, hasta: date) -> tuple[Sequence[Pago],
         sesion.scalars(
             select(Pago)
             .where(Pago.fecha >= desde, Pago.fecha <= hasta)
-            .options(selectinload(Pago.cotizacion))
+            .options(selectinload(Pago.cotizacion).selectinload(Cotizacion.cliente))
             .order_by(Pago.fecha, Pago.id)
         )
     )

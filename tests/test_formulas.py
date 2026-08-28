@@ -129,3 +129,27 @@ def test_cantidad_no_es_una_variable_de_formula():
 
 def test_variables_usadas_ignora_los_nombres_de_funcion():
     assert variables_usadas("techo(ancho * naves)") == {"ancho", "naves"}
+
+
+# --- nombres de variables de producto --------------------------------------
+
+def test_acepta_un_nombre_de_variable_normal():
+    from vidrieria.core.formulas import validar_nombre_variable
+
+    assert validar_nombre_variable("  naves ") == "naves"
+
+
+def test_rechaza_nombres_que_no_se_pueden_escribir_en_una_formula():
+    from vidrieria.core.formulas import validar_nombre_variable
+
+    for malo in ("2naves", "número de naves", "", "  ", "class"):
+        with pytest.raises(FormulaInvalida):
+            validar_nombre_variable(malo)
+
+
+def test_rechaza_nombres_reservados():
+    from vidrieria.core.formulas import validar_nombre_variable
+
+    for reservado in ("ancho", "alto", "cantidad", "techo", "maximo"):
+        with pytest.raises(FormulaInvalida):
+            validar_nombre_variable(reservado)

@@ -8,19 +8,24 @@ tabla de "tipos de ventana" ni columnas con nombres de productos.
 Variables disponibles en toda fórmula, siempre:
 
     ancho, alto      medidas del vano, en metros
-    cantidad         cuántas unidades iguales se cotizan
 
 Más las que el producto declare en `ProductoVariable` (por ejemplo `naves`).
+
+`Estado` no se define aquí sino en `core.estados`: es una regla del negocio y las
+reglas viven en core. Esta capa solo la persiste.
 """
 
 from __future__ import annotations
 
 import enum
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
+    Date,
     Enum,
     ForeignKey,
     Integer,
@@ -31,6 +36,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from vidrieria.core.estados import Estado
 from vidrieria.db.base import Base, MarcasDeTiempo
 
 # Dinero y cantidades: nunca Float. Ver docs/decisiones.md, punto 4.
@@ -212,3 +218,200 @@ class RecetaLinea(Base, MarcasDeTiempo):
 
     def __repr__(self) -> str:
         return f"<RecetaLinea producto={self.producto_id} formula={self.formula!r}>"
+
+
+# ---------------------------------------------------------------------------
+# Comercial: clientes, cotizaciones y pagos
+# ---------------------------------------------------------------------------
+
+
+class MedioPago(enum.StrEnum):
+    """Cómo entró la plata."""
+
+    EFECTIVO = "EFECTIVO"
+    TRANSFERENCIA = "TRANSFERENCIA"
+    TARJETA = "TARJETA"
+    OTRO = "OTRO"
+
+
+class Cliente(Base, MarcasDeTiempo):
+    """A quién se le cotiza.
+
+    El nombre no es único: dos personas se pueden llamar igual, y bloquearlo obliga
+    a inventar nombres falsos en el mostrador.
+    """
+
+    __tablename__ = "cliente"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
+    documento: Mapped[str | None] = mapped_column(String(30))
+    telefono: Mapped[str | None] = mapped_column(String(40))
+    correo: Mapped[str | None] = mapped_column(String(120))
+    direccion: Mapped[str | None] = mapped_column(String(200))
+    notas: Mapped[str | None] = mapped_column(Text)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    cotizaciones: Mapped[list[Cotizacion]] = relationship(back_populates="cliente")
+
+    def __repr__(self) -> str:
+        return f"<Cliente {self.nombre}>"
+
+
+class Cotizacion(Base, MarcasDeTiempo):
+    """Una oferta al cliente, y —cuando se aprueba— el trabajo en el taller.
+
+    Los totales se guardan calculados, no se recalculan al abrir. Ver punto 5 de
+    docs/decisiones.md: el PDF que el cliente tiene en la mano no puede dejar de
+    coincidir con lo que muestra el sistema porque cambió una lista de precios.
+    """
+
+    __tablename__ = "cotizacion"
+    __table_args__ = (
+        _check_enum("estado", Estado, "estado_cotizacion"),
+        CheckConstraint("vigencia_dias > 0", name="vigencia_positiva"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    numero: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    cliente_id: Mapped[int] = mapped_column(
+        ForeignKey("cliente.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    estado: Mapped[Estado] = mapped_column(
+        _enum_texto(Estado, "estado_cotizacion"), default=Estado.BORRADOR, nullable=False
+    )
+    fecha: Mapped[date] = mapped_column(Date, nullable=False)
+    vigencia_dias: Mapped[int] = mapped_column(Integer, default=15, nullable=False)
+    direccion_obra: Mapped[str | None] = mapped_column(String(200))
+    notas: Mapped[str | None] = mapped_column(Text)
+
+    # Congelados al momento de cotizar.
+    iva_pct: Mapped[Decimal] = mapped_column(PORCENTAJE, nullable=False)
+    anticipo_pct: Mapped[Decimal] = mapped_column(PORCENTAJE, nullable=False)
+    total_costo: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    total_utilidad: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    total_sin_iva: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    total_iva: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    total: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+
+    cliente: Mapped[Cliente] = relationship(back_populates="cotizaciones")
+    items: Mapped[list[CotizacionItem]] = relationship(
+        back_populates="cotizacion",
+        cascade="all, delete-orphan",
+        order_by="CotizacionItem.orden",
+    )
+    pagos: Mapped[list[Pago]] = relationship(
+        back_populates="cotizacion", order_by="Pago.fecha"
+    )
+
+    def __repr__(self) -> str:
+        return f"<Cotizacion {self.numero} {self.estado}>"
+
+
+class CotizacionItem(Base, MarcasDeTiempo):
+    """Un renglón: un producto con sus medidas y su precio ya calculado."""
+
+    __tablename__ = "cotizacion_item"
+    __table_args__ = (
+        CheckConstraint("ancho > 0 AND alto > 0", name="medidas_positivas"),
+        CheckConstraint("cantidad > 0", name="cantidad_positiva"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cotizacion_id: Mapped[int] = mapped_column(
+        ForeignKey("cotizacion.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    producto_id: Mapped[int] = mapped_column(
+        ForeignKey("producto.id", ondelete="RESTRICT"), nullable=False
+    )
+
+    #: Nombre del producto al momento de cotizar. Si mañana lo renombran, este
+    #: renglón sigue diciendo lo que se ofreció.
+    descripcion: Mapped[str] = mapped_column(String(200), nullable=False)
+    ancho: Mapped[Decimal] = mapped_column(CANTIDAD, nullable=False)
+    alto: Mapped[Decimal] = mapped_column(CANTIDAD, nullable=False)
+    cantidad: Mapped[Decimal] = mapped_column(CANTIDAD, nullable=False)
+
+    #: Las variables propias del producto, tal como se usaron: {"naves": "2"}.
+    variables: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+
+    costo_materiales: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    margen_pct: Mapped[Decimal] = mapped_column(PORCENTAJE, nullable=False)
+    utilidad: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    precio_sin_iva: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    iva_pct: Mapped[Decimal] = mapped_column(PORCENTAJE, nullable=False)
+    iva: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    total: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    cotizacion: Mapped[Cotizacion] = relationship(back_populates="items")
+    materiales: Mapped[list[ItemMaterial]] = relationship(
+        back_populates="item", cascade="all, delete-orphan", order_by="ItemMaterial.orden"
+    )
+
+    def __repr__(self) -> str:
+        return f"<CotizacionItem {self.descripcion} {self.ancho}x{self.alto}>"
+
+
+class ItemMaterial(Base, MarcasDeTiempo):
+    """El desglose congelado de un renglón: qué material, cuánto y a qué precio.
+
+    De aquí sale la orden de taller (filtrando el dinero) y la auditoría de por qué
+    un trabajo costó lo que costó, aunque después cambien recetas y precios.
+    """
+
+    __tablename__ = "item_material"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("cotizacion_item.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    material_id: Mapped[int] = mapped_column(
+        ForeignKey("material.id", ondelete="RESTRICT"), nullable=False
+    )
+
+    material_nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    unidad: Mapped[str] = mapped_column(String(20), nullable=False)
+    cantidad_neta: Mapped[Decimal] = mapped_column(CANTIDAD, nullable=False)
+    desperdicio_pct: Mapped[Decimal] = mapped_column(PORCENTAJE, nullable=False)
+    cantidad_total: Mapped[Decimal] = mapped_column(CANTIDAD, nullable=False)
+    precio_unitario: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    costo: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    nota: Mapped[str | None] = mapped_column(String(200))
+    orden: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    item: Mapped[CotizacionItem] = relationship(back_populates="materiales")
+
+    def __repr__(self) -> str:
+        return f"<ItemMaterial {self.material_nombre} {self.cantidad_total}>"
+
+
+class Pago(Base, MarcasDeTiempo):
+    """Un abono recibido. Nunca se borra en cascada con la cotización.
+
+    Por eso la clave es RESTRICT: si alguien intenta borrar un trabajo que ya tiene
+    plata registrada, la base lo impide en vez de hacer desaparecer el ingreso.
+    """
+
+    __tablename__ = "pago"
+    __table_args__ = (
+        _check_enum("medio", MedioPago, "medio_pago"),
+        CheckConstraint("monto > 0", name="monto_positivo"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cotizacion_id: Mapped[int] = mapped_column(
+        ForeignKey("cotizacion.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    fecha: Mapped[date] = mapped_column(Date, nullable=False)
+    monto: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    medio: Mapped[MedioPago] = mapped_column(
+        _enum_texto(MedioPago, "medio_pago"), default=MedioPago.EFECTIVO, nullable=False
+    )
+    es_anticipo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    nota: Mapped[str | None] = mapped_column(String(200))
+
+    cotizacion: Mapped[Cotizacion] = relationship(back_populates="pagos")
+
+    def __repr__(self) -> str:
+        return f"<Pago {self.monto} {self.medio}>"

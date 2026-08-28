@@ -24,6 +24,7 @@ Todo se calcula con `Decimal`, nunca con float. Ver punto 4.
 from __future__ import annotations
 
 import ast
+import keyword
 import math
 from collections.abc import Iterable, Mapping
 from decimal import ROUND_HALF_UP, Decimal, DivisionByZero, InvalidOperation
@@ -224,3 +225,29 @@ def evaluar(formula: str, valores: Mapping[str, Decimal | int | str]) -> Decimal
     """
     convertidos = {nombre: Decimal(str(valor)) for nombre, valor in valores.items()}
     return _evaluar_nodo(_analizar(formula), convertidos)
+
+
+#: Nombres que no puede tomar una variable de producto.
+RESERVADAS: frozenset[str] = frozenset(VARIABLES_BASE) | frozenset(FUNCIONES) | {"cantidad"}
+
+
+def validar_nombre_variable(nombre: str) -> str:
+    """Revisa el nombre de una variable de producto antes de guardarla.
+
+    Tiene que poder escribirse dentro de una fórmula, así que debe ser un
+    identificador válido y no chocar con algo que ya significa otra cosa.
+    """
+    nombre = nombre.strip()
+    if not nombre:
+        raise FormulaInvalida("La variable necesita un nombre.")
+    if not nombre.isidentifier() or keyword.iskeyword(nombre):
+        raise FormulaInvalida(
+            f"«{nombre}» no sirve como nombre: usa letras, números y guion bajo, "
+            "sin empezar por número ni dejar espacios."
+        )
+    if nombre in RESERVADAS:
+        raise FormulaInvalida(
+            f"«{nombre}» ya está tomado por el sistema. Reservados: "
+            f"{', '.join(sorted(RESERVADAS))}."
+        )
+    return nombre

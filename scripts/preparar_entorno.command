@@ -71,11 +71,13 @@ done
 
 NOMBRE_BASE="${VIDRIERIA_DB_NOMBRE:-vidrieria_dev}"
 if command -v createdb >/dev/null 2>&1; then
-    if createdb "$NOMBRE_BASE" 2>/dev/null; then
-        echo "    ✓ base '$NOMBRE_BASE' creada"
-    else
-        echo "    · la base '$NOMBRE_BASE' ya existía (o Postgres.app no está abierto)"
-    fi
+    for base in "$NOMBRE_BASE" vidrieria_test; do
+        if createdb "$base" 2>/dev/null; then
+            echo "    ✓ base '$base' creada"
+        else
+            echo "    · la base '$base' ya existía (o Postgres.app no está abierto)"
+        fi
+    done
 else
     echo "    ⚠ no encontré 'createdb'."
     echo "      1. Descarga Postgres.app de https://postgresapp.com"

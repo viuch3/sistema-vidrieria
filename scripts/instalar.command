@@ -33,6 +33,25 @@ if ! buscar_postgres || ! command -v createdb >/dev/null 2>&1; then
 fi
 echo "     ✓ $(postgres --version 2>/dev/null || echo 'PostgreSQL')"
 
+# Este instalador es para la máquina del cliente. Si se ejecuta en el equipo de
+# desarrollo, reemplaza la instalación editable por una copia fija y los cambios en
+# src/ dejan de verse al ejecutar el programa, que es un desconcierto difícil de
+# diagnosticar.
+if [ -x .venv/bin/python ]; then
+    UBICACION="$(./.venv/bin/python -c 'import os, vidrieria; print(os.path.dirname(vidrieria.__file__))' 2>/dev/null || true)"
+    if [ "$UBICACION" = "$PROYECTO/src/vidrieria" ]; then
+        echo "⚠  Este parece el equipo de desarrollo: el proyecto está instalado en"
+        echo "   modo editable. Si sigo, se reemplaza por una copia fija y lo que"
+        echo "   edites en src/ dejará de verse al abrir el programa."
+        echo
+        echo "   Para el entorno de desarrollo usa: ./scripts/preparar_entorno.command"
+        echo
+        printf "   Escribe SI para instalar de todos modos: "
+        read -r respuesta
+        [ "$respuesta" = "SI" ] || { echo "Cancelado."; exit 0; }
+    fi
+fi
+
 echo "3/6  Entorno e instalación de dependencias (tarda: PySide6 pesa)…"
 [ -d .venv ] || "$PY" -m venv .venv
 ./.venv/bin/python -m pip install --quiet --upgrade pip

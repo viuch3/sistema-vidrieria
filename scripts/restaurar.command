@@ -20,6 +20,10 @@ fi
 BASE="$(nombre_base)"
 ARCHIVO="${1:-}"
 
+if [ "$#" -gt 1 ]; then
+    echo "aviso: solo se usa el primer argumento; el resto se ignora."
+fi
+
 if [ -z "$ARCHIVO" ]; then
     ARCHIVO=$(ls -1t "$CARPETA/$BASE-"*.dump 2>/dev/null | head -1 || true)
     if [ -z "$ARCHIVO" ]; then
@@ -30,7 +34,17 @@ if [ -z "$ARCHIVO" ]; then
     echo "Se usará el más reciente:"
 fi
 
-echo "   $ARCHIVO"
+# Se comprueba el archivo ANTES de pedir confirmación: preguntar "¿seguro?" por algo
+# que ni siquiera existe es la forma de que la gente deje de leer las advertencias.
+if [ ! -f "$ARCHIVO" ]; then
+    echo "✗  No existe el archivo: $ARCHIVO"
+    echo
+    echo "   Respaldos disponibles en $CARPETA:"
+    ls -1t "$CARPETA/$BASE-"*.dump 2>/dev/null | head -5 | sed 's/^/     /' || echo "     (ninguno)"
+    exit 1
+fi
+
+echo "   $ARCHIVO  ($(du -h "$ARCHIVO" | cut -f1))"
 echo
 echo "Esto BORRA el contenido actual de la base '$BASE' y lo reemplaza."
 printf "Escribe RESTAURAR para continuar: "

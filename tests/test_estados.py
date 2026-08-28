@@ -24,7 +24,7 @@ def test_el_camino_normal_de_un_trabajo():
         Estado.EN_INSTALACION,
         Estado.ENTREGADA,
     ]
-    for desde, hasta in zip(camino, camino[1:]):
+    for desde, hasta in zip(camino, camino[1:], strict=False):
         exigir_paso(desde, hasta)
 
 

@@ -52,7 +52,8 @@ def asegurar(sesion: Session) -> None:
 
 def leer_todos(sesion: Session) -> dict[str, str]:
     guardados = {p.clave: p.valor for p in sesion.scalars(select(Parametro))}
-    return {clave: guardados.get(clave, valor) for clave, (valor, _) in POR_DEFECTO.items()} | guardados
+    completos = {clave: valor for clave, (valor, _) in POR_DEFECTO.items()}
+    return completos | guardados
 
 
 def leer(sesion: Session, clave: str) -> str:

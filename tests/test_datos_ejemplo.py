@@ -24,7 +24,8 @@ def _productos() -> list[dict]:
         if isinstance(nodo, ast.Assign) and getattr(nodo.targets[0], "id", "") == "PRODUCTOS":
             productos = []
             for elemento in nodo.value.elts:
-                datos = {clave.value: valor for clave, valor in zip(elemento.keys, elemento.values)}
+                pares = zip(elemento.keys, elemento.values, strict=True)
+                datos = {clave.value: valor for clave, valor in pares}
                 productos.append(
                     {
                         "nombre": datos["nombre"].value,

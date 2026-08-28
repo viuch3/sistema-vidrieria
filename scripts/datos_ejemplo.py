@@ -15,7 +15,17 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
-from vidrieria.db.modelos import Cliente, Cotizacion, Material, Producto
+from vidrieria.db.modelos import (
+    Cliente,
+    Cotizacion,
+    CotizacionItem,
+    ItemMaterial,
+    Material,
+    Pago,
+    Producto,
+    ProductoVariable,
+    RecetaLinea,
+)
 from vidrieria.db.session import sesion_de_trabajo
 from vidrieria.services import clientes, cotizaciones, maestros, parametros
 from vidrieria.services.cotizaciones import Renglon
@@ -91,8 +101,6 @@ def _hay_datos(sesion) -> bool:
 
 def _borrar_todo(sesion) -> None:
     """Borra en orden inverso a las dependencias."""
-    from vidrieria.db.modelos import CotizacionItem, ItemMaterial, Pago, ProductoVariable, RecetaLinea
-
     for modelo in (
         Pago, ItemMaterial, CotizacionItem, Cotizacion,
         RecetaLinea, ProductoVariable, Producto, Material, Cliente,

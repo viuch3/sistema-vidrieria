@@ -34,9 +34,12 @@ def _checks(texto: str) -> set[str]:
             for clave in nodo.keywords:
                 if clave.arg == "name" and isinstance(clave.value, ast.Constant):
                     nombres.add(clave.value.value)
-        elif llamada == "_check_enum" and len(nodo.args) == 3:
-            if isinstance(nodo.args[2], ast.Constant):
-                nombres.add(nodo.args[2].value)
+        elif (
+            llamada == "_check_enum"
+            and len(nodo.args) == 3
+            and isinstance(nodo.args[2], ast.Constant)
+        ):
+            nombres.add(nodo.args[2].value)
     return nombres
 
 
@@ -89,11 +92,13 @@ def test_las_migraciones_forman_una_cadena_sin_huecos():
         arbol = ast.parse(archivo.read_text())
         datos = {}
         for nodo in ast.walk(arbol):
-            if isinstance(nodo, ast.AnnAssign) and isinstance(nodo.target, ast.Name):
-                if nodo.target.id in ("revision", "down_revision") and isinstance(
-                    nodo.value, ast.Constant
-                ):
-                    datos[nodo.target.id] = nodo.value.value
+            if (
+                isinstance(nodo, ast.AnnAssign)
+                and isinstance(nodo.target, ast.Name)
+                and nodo.target.id in ("revision", "down_revision")
+                and isinstance(nodo.value, ast.Constant)
+            ):
+                datos[nodo.target.id] = nodo.value.value
         revisiones[datos["revision"]] = datos["down_revision"]
 
     raices = [rev for rev, padre in revisiones.items() if padre is None]
@@ -103,4 +108,4 @@ def test_las_migraciones_forman_una_cadena_sin_huecos():
         assert padre is None or padre in revisiones, f"{revision} apunta a {padre}, que no existe"
 
     hijos = [padre for padre in revisiones.values() if padre is not None]
-    assert len(hijos) == len(set(hijos)), "Hay dos migraciones con el mismo padre (historia ramificada)"
+    assert len(hijos) == len(set(hijos)), "Dos migraciones con el mismo padre: historia ramificada"

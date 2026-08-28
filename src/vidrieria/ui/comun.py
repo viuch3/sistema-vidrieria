@@ -9,8 +9,6 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from decimal import Decimal, InvalidOperation
 
-from vidrieria.core.formato import NumeroInvalido, a_numero
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -20,6 +18,8 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QWidget,
 )
+
+from vidrieria.core.formato import NumeroInvalido, a_numero
 
 A_LA_DERECHA = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 DATO = Qt.ItemDataRole.UserRole
@@ -47,8 +47,15 @@ def confirmar(padre: QWidget | None, texto: str, titulo: str = "Confirmar") -> b
     return respuesta == QMessageBox.StandardButton.Yes
 
 
-def tabla(columnas: Sequence[str], estirar: int | None = 0) -> QTableWidget:
-    """Una tabla de solo lectura, con la columna `estirar` ocupando el sobrante."""
+def tabla(
+    columnas: Sequence[str], estirar: int | tuple[int, ...] | None = 0
+) -> QTableWidget:
+    """Una tabla de solo lectura.
+
+    `estirar` dice qué columnas se reparten el espacio sobrante. Con una sola, esa
+    columna se lleva todo el ancho de la ventana, que en una pantalla grande deja
+    una columna gigante al lado de otras diminutas; por eso acepta varias.
+    """
     widget = QTableWidget(0, len(columnas))
     widget.setHorizontalHeaderLabels(list(columnas))
     widget.verticalHeader().setVisible(False)
@@ -59,8 +66,13 @@ def tabla(columnas: Sequence[str], estirar: int | None = 0) -> QTableWidget:
 
     encabezado = widget.horizontalHeader()
     encabezado.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-    if estirar is not None and 0 <= estirar < len(columnas):
-        encabezado.setSectionResizeMode(estirar, QHeaderView.ResizeMode.Stretch)
+
+    columnas_estiradas = () if estirar is None else (
+        (estirar,) if isinstance(estirar, int) else tuple(estirar)
+    )
+    for indice in columnas_estiradas:
+        if 0 <= indice < len(columnas):
+            encabezado.setSectionResizeMode(indice, QHeaderView.ResizeMode.Stretch)
     return widget
 
 

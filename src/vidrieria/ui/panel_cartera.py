@@ -27,6 +27,7 @@ from vidrieria.db.session import sesion_de_trabajo
 from vidrieria.services import cotizaciones
 from vidrieria.ui import comun
 
+
 def _fecha(widget: QDateEdit) -> date:
     return widget.date().toPython()
 
@@ -46,7 +47,7 @@ class PanelCartera(QWidget):
 
     def _caja_pendientes(self) -> QGroupBox:
         self.tabla = comun.tabla(
-            ["Cliente", "N.º", "Fecha", "Estado", "Total", "Abonado", "Saldo"], estirar=0
+            ["Cliente", "N.º", "Fecha", "Estado", "Total", "Abonado", "Saldo"], estirar=(0, 3)
         )
         self.tabla.itemSelectionChanged.connect(self._al_seleccionar)
 

@@ -53,5 +53,8 @@ def sesion(motor):
         yield sesion
     finally:
         sesion.close()
-        transaccion.rollback()
+        # Un IntegrityError dentro de la prueba ya deshizo la transacción; volver a
+        # intentarlo avisa "transaction already deassociated from connection".
+        if transaccion.is_active:
+            transaccion.rollback()
         conexion.close()

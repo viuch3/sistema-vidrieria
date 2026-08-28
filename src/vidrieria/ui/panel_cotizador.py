@@ -145,7 +145,8 @@ class PanelCotizador(QWidget):
 
     def _caja_presupuesto(self) -> QGroupBox:
         self.tabla = comun.tabla(
-            ["Producto", "Medidas", "Detalle", "Cant.", "Valor unitario", "Total"], estirar=0
+            ["Producto", "Medidas", "Detalle", "Cant.", "Valor unitario", "Total"],
+            estirar=(0, 2),
         )
 
         quitar = QPushButton("Quitar renglón")

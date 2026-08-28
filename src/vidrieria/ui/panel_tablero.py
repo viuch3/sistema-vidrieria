@@ -90,7 +90,7 @@ class PanelTablero(QWidget):
                 for cotizacion in cotizaciones.todas(sesion)
             ]
 
-        for lista, (_titulo, estados) in zip(self.listas, COLUMNAS):
+        for lista, (_titulo, estados) in zip(self.listas, COLUMNAS, strict=True):
             lista.blockSignals(True)
             lista.clear()
             for trabajo in trabajos:

@@ -27,6 +27,25 @@ TIPOS_MATERIAL = ("PERFIL", "VIDRIO", "ACCESORIO", "INSUMO")
 UNIDADES = ("ML", "M2", "UNIDAD")
 
 
+def _marcas() -> tuple[sa.Column, ...]:
+    """Columnas de fecha, nuevas en cada llamada.
+
+    Un objeto Column pertenece a una sola tabla: guardarlas en una constante y
+    repartirlas falla con "already assigned to Table".
+    """
+    return (
+        sa.Column(
+            "creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column(
+            "actualizado_en",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
+    )
+
+
 def _en(columna: str, valores: tuple[str, ...]) -> str:
     lista = ", ".join(f"'{v}'" for v in valores)
     return f"{columna} IN ({lista})"
@@ -39,8 +58,7 @@ def upgrade() -> None:
         sa.Column("clave", sa.String(length=60), nullable=False),
         sa.Column("valor", sa.String(length=200), nullable=False),
         sa.Column("descripcion", sa.String(length=250), nullable=True),
-        sa.Column("creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        *_marcas(),
         sa.PrimaryKeyConstraint("id", name="pk_parametro"),
         sa.UniqueConstraint("clave", name="uq_parametro_clave"),
     )
@@ -55,8 +73,7 @@ def upgrade() -> None:
         sa.Column("desperdicio_pct", sa.Numeric(precision=6, scale=4), nullable=True),
         sa.Column("activo", sa.Boolean(), nullable=False),
         sa.Column("notas", sa.Text(), nullable=True),
-        sa.Column("creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        *_marcas(),
         sa.PrimaryKeyConstraint("id", name="pk_material"),
         sa.UniqueConstraint("nombre", name="uq_material_nombre"),
         sa.CheckConstraint(_en("tipo", TIPOS_MATERIAL), name="tipo_material"),
@@ -71,8 +88,7 @@ def upgrade() -> None:
         sa.Column("descripcion", sa.Text(), nullable=True),
         sa.Column("margen_pct", sa.Numeric(precision=6, scale=4), nullable=True),
         sa.Column("activo", sa.Boolean(), nullable=False),
-        sa.Column("creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        *_marcas(),
         sa.PrimaryKeyConstraint("id", name="pk_producto"),
         sa.UniqueConstraint("nombre", name="uq_producto_nombre"),
     )
@@ -87,8 +103,7 @@ def upgrade() -> None:
         sa.Column("minimo", sa.Numeric(precision=12, scale=4), nullable=True),
         sa.Column("maximo", sa.Numeric(precision=12, scale=4), nullable=True),
         sa.Column("orden", sa.Integer(), nullable=False),
-        sa.Column("creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        *_marcas(),
         sa.PrimaryKeyConstraint("id", name="pk_producto_variable"),
         sa.ForeignKeyConstraint(
             ["producto_id"],
@@ -107,8 +122,7 @@ def upgrade() -> None:
         sa.Column("formula", sa.String(length=200), nullable=False),
         sa.Column("nota", sa.String(length=200), nullable=True),
         sa.Column("orden", sa.Integer(), nullable=False),
-        sa.Column("creado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
-        sa.Column("actualizado_en", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        *_marcas(),
         sa.PrimaryKeyConstraint("id", name="pk_receta_linea"),
         sa.ForeignKeyConstraint(
             ["producto_id"],

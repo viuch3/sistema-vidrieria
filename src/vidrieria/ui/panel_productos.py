@@ -10,6 +10,7 @@ cotización: es la manera de convencerlo comparando contra su cuaderno.
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
@@ -25,7 +26,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from PySide6.QtCore import Qt
 
 from vidrieria.core.formato import cantidad, pesos
 from vidrieria.db.session import sesion_de_trabajo
@@ -112,7 +112,9 @@ class PanelProductos(QWidget):
         return area
 
     def _caja_variables(self) -> QGroupBox:
-        self.tabla_variables = comun.tabla(["Variable", "Cómo se pregunta", "Por defecto", "Mín", "Máx"], estirar=1)
+        self.tabla_variables = comun.tabla(
+            ["Variable", "Cómo se pregunta", "Por defecto", "Mín", "Máx"], estirar=(0, 1)
+        )
         self.tabla_variables.setMaximumHeight(140)
 
         self.var_nombre = QLineEdit()
@@ -151,7 +153,7 @@ class PanelProductos(QWidget):
         return caja
 
     def _caja_receta(self) -> QGroupBox:
-        self.tabla_receta = comun.tabla(["Material", "Fórmula", "Nota"], estirar=1)
+        self.tabla_receta = comun.tabla(["Material", "Fórmula", "Nota"], estirar=(0, 1, 2))
         self.tabla_receta.setMinimumHeight(160)
 
         self.rec_material = QComboBox()
@@ -209,7 +211,7 @@ class PanelProductos(QWidget):
         self.tabla_prueba = comun.tabla(
             ["Material", "Cantidad", "Unidad", "Precio", "Costo"], estirar=0
         )
-        self.tabla_prueba.setMinimumHeight(150)
+        self.tabla_prueba.setMinimumHeight(230)
 
         self.resultado = QLabel("Guarda el producto y pulsa Calcular.")
         self.resultado.setStyleSheet("font-size: 15px;")

@@ -79,12 +79,11 @@ def test_no_se_llama_a_funciones_que_no_existen():
         for nodo in ast.walk(arbol):
             if isinstance(nodo, ast.Attribute) and isinstance(nodo.value, ast.Name):
                 modulo = alias.get(nodo.value.id)
-                if modulo and not nodo.attr.startswith("__"):
-                    if nodo.attr not in modulos[modulo]:
-                        fallos.append(
+                if modulo and not nodo.attr.startswith("__") and nodo.attr not in modulos[modulo]:
+                    fallos.append(
                             f"{archivo.name}:{nodo.lineno} {nodo.value.id}.{nodo.attr} "
-                            f"no existe en {modulo}"
-                        )
+                        f"no existe en {modulo}"
+                    )
 
     assert not fallos, "\n".join(fallos)
 
@@ -131,9 +130,12 @@ def test_la_interfaz_no_importa_la_base_de_datos_directamente():
     fallos: list[str] = []
     for archivo in (PAQUETE / "ui").rglob("*.py"):
         for nodo in ast.walk(ast.parse(archivo.read_text())):
-            if isinstance(nodo, ast.ImportFrom) and (nodo.module or "").startswith("vidrieria.db"):
-                if nodo.module != "vidrieria.db.session":
-                    fallos.append(f"{archivo.name}:{nodo.lineno} importa {nodo.module}")
+            if (
+                isinstance(nodo, ast.ImportFrom)
+                and (nodo.module or "").startswith("vidrieria.db")
+                and nodo.module != "vidrieria.db.session"
+            ):
+                fallos.append(f"{archivo.name}:{nodo.lineno} importa {nodo.module}")
     assert not fallos, "\n".join(fallos)
 
 

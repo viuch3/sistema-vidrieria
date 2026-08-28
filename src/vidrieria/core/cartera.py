@@ -43,7 +43,12 @@ def resumir(total: Decimal, pagos: Iterable[Decimal]) -> Resumen:
     total = _a_pesos(Decimal(total))
     pagado = _a_pesos(sum((Decimal(pago) for pago in pagos), CERO))
     proporcion = CERO if total <= CERO else pagado / total
-    return Resumen(total=total, pagado=pagado, saldo=_a_pesos(total - pagado), proporcion_pagada=proporcion)
+    return Resumen(
+        total=total,
+        pagado=pagado,
+        saldo=_a_pesos(total - pagado),
+        proporcion_pagada=proporcion,
+    )
 
 
 def cubre_anticipo(resumen: Resumen, anticipo_pct: Decimal) -> bool:

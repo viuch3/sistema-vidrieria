@@ -28,6 +28,7 @@ from vidrieria.db.session import sesion_de_trabajo
 from vidrieria.services import maestros
 from vidrieria.ui import comun
 
+
 @dataclass
 class FilaMaterial:
     id: int
@@ -47,7 +48,7 @@ class PanelMateriales(QWidget):
         self._editando: int | None = None
 
         self.tabla = comun.tabla(
-            ["Material", "Tipo", "Unidad", "Precio", "Desperdicio", "Estado"], estirar=0
+            ["Material", "Tipo", "Unidad", "Precio", "Desperdicio", "Estado"], estirar=(0, 5)
         )
         self.tabla.itemSelectionChanged.connect(self._al_seleccionar)
 

@@ -23,9 +23,9 @@ Dos cosas que no están aquí a propósito:
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
-from collections.abc import Mapping, Sequence
 
 from vidrieria.core.formulas import FormulaInvalida, evaluar
 

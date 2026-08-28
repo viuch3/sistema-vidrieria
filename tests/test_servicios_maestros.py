@@ -38,9 +38,9 @@ def test_un_material_necesita_nombre(sesion):
 
 
 def test_no_se_repite_el_nombre_de_un_material(sesion, perfil):
-    maestros.crear_material(sesion, "Perfil marco", "PERFIL", "ML", "9000")
+    # crear_material ya hace flush, así que el choque salta ahí mismo.
     with pytest.raises(IntegrityError):
-        sesion.flush()
+        maestros.crear_material(sesion, "Perfil marco", "PERFIL", "ML", "9000")
 
 
 def test_un_material_no_se_borra_si_una_receta_lo_usa(sesion, perfil):

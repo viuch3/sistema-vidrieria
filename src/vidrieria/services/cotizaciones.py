@@ -236,6 +236,14 @@ def crear(
     cliente = clientes.obtener(sesion, cliente_id)
     opciones = parametros.parametros_de_calculo(sesion)
 
+    # Los renglones se calculan ANTES de crear la cotización. Si se crea primero,
+    # asignarle el cliente enlaza la cotización a cliente.cotizaciones sin que esté
+    # todavía en la sesión, y cada consulta posterior dispara un autoflush que avisa
+    # "Object of type <Cotizacion> not in session".
+    items = [
+        _armar_item(sesion, renglon, opciones, orden) for orden, renglon in enumerate(renglones)
+    ]
+
     cotizacion = Cotizacion(
         numero=_siguiente_numero(sesion),
         cliente=cliente,
@@ -252,9 +260,7 @@ def crear(
         total_iva=CERO,
         total=CERO,
     )
-    cotizacion.items = [
-        _armar_item(sesion, renglon, opciones, orden) for orden, renglon in enumerate(renglones)
-    ]
+    cotizacion.items = items
     _recalcular_totales(cotizacion)
 
     sesion.add(cotizacion)

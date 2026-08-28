@@ -13,13 +13,23 @@ from vidrieria.db.base import Base
 
 
 def test_estan_las_tablas_de_maestros():
-    assert set(Base.metadata.tables) == {
+    assert {
         "parametro",
         "material",
         "producto",
         "producto_variable",
         "receta_linea",
-    }
+    } <= set(Base.metadata.tables)
+
+
+def test_estan_las_tablas_comerciales():
+    assert {
+        "cliente",
+        "cotizacion",
+        "cotizacion_item",
+        "item_material",
+        "pago",
+    } <= set(Base.metadata.tables)
 
 
 def test_ninguna_columna_usa_float():

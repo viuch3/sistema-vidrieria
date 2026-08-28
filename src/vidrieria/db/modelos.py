@@ -149,7 +149,9 @@ class ProductoVariable(Base, MarcasDeTiempo):
     """
 
     __tablename__ = "producto_variable"
-    __table_args__ = (UniqueConstraint("producto_id", "nombre", name="variable_unica_por_producto"),)
+    __table_args__ = (
+        UniqueConstraint("producto_id", "nombre", name="variable_unica_por_producto"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     producto_id: Mapped[int] = mapped_column(

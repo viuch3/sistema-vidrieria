@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
 from vidrieria.core.formato import fecha_corta, pesos
 from vidrieria.core.tipos import ETIQUETA_MEDIO, MedioPago
 from vidrieria.db.session import sesion_de_trabajo
-from vidrieria.services import cotizaciones
+from vidrieria.services import caja, cotizaciones
 from vidrieria.ui import comun
 
 
@@ -37,30 +37,30 @@ class PanelCartera(QWidget):
         super().__init__()
 
         disposicion = QVBoxLayout(self)
-        disposicion.addWidget(self._caja_pendientes(), 3)
-        disposicion.addWidget(self._caja_abono())
-        disposicion.addWidget(self._caja_ingresos(), 2)
+        disposicion.addWidget(self._grupo_pendientes(), 3)
+        disposicion.addWidget(self._grupo_abono())
+        disposicion.addWidget(self._grupo_ingresos(), 2)
 
         self.recargar()
 
     # --- construcción ---
 
-    def _caja_pendientes(self) -> QGroupBox:
+    def _grupo_pendientes(self) -> QGroupBox:
         self.tabla = comun.tabla(
             ["Cliente", "N.º", "Fecha", "Estado", "Total", "Abonado", "Saldo"], estirar=(0, 3)
         )
         self.tabla.itemSelectionChanged.connect(self._al_seleccionar)
 
         self.resumen = QLabel("")
-        self.resumen.setStyleSheet("font-size: 15px; font-weight: 600;")
+        self.resumen.setObjectName("cifraGrande")
 
-        caja = QGroupBox("Quién debe")
-        contenido = QVBoxLayout(caja)
+        grupo = QGroupBox("Quién debe")
+        contenido = QVBoxLayout(grupo)
         contenido.addWidget(self.tabla)
         contenido.addWidget(self.resumen)
-        return caja
+        return grupo
 
-    def _caja_abono(self) -> QGroupBox:
+    def _grupo_abono(self) -> QGroupBox:
         self.destino = QLabel("Elige un trabajo de la lista.")
         self.monto = QLineEdit()
         self.monto.setPlaceholderText("200.000")
@@ -74,6 +74,7 @@ class PanelCartera(QWidget):
         self.nota.setPlaceholderText("nota (opcional)")
 
         registrar = QPushButton("Registrar abono")
+        registrar.setObjectName("primario")
         registrar.clicked.connect(self._registrar)
 
         fila = QHBoxLayout()
@@ -86,13 +87,13 @@ class PanelCartera(QWidget):
         fila.addWidget(self.nota, 1)
         fila.addWidget(registrar)
 
-        caja = QGroupBox("Registrar un abono")
-        contenido = QVBoxLayout(caja)
+        grupo = QGroupBox("Registrar un abono")
+        contenido = QVBoxLayout(grupo)
         contenido.addWidget(self.destino)
         contenido.addLayout(fila)
-        return caja
+        return grupo
 
-    def _caja_ingresos(self) -> QGroupBox:
+    def _grupo_ingresos(self) -> QGroupBox:
         hoy = QDate.currentDate()
         self.desde = QDateEdit(hoy.addDays(-7))
         self.hasta = QDateEdit(hoy)
@@ -104,7 +105,11 @@ class PanelCartera(QWidget):
 
         self.tabla_ingresos = comun.tabla(["Fecha", "Cliente", "N.º", "Medio", "Monto"], estirar=1)
         self.total_ingresos = QLabel("")
-        self.total_ingresos.setStyleSheet("font-size: 15px; font-weight: 600;")
+        self.total_ingresos.setObjectName("cifraGrande")
+
+        # Dónde quedó la plata: lo que entró en efectivo tiene que estar en el cajón.
+        self.tabla_medios = comun.tabla(["Dónde entró", "Monto", "Parte"], estirar=(0,))
+        self.tabla_medios.setMaximumWidth(320)
 
         fila = QHBoxLayout()
         fila.addWidget(QLabel("Desde"))
@@ -115,11 +120,15 @@ class PanelCartera(QWidget):
         fila.addStretch(1)
         fila.addWidget(self.total_ingresos)
 
-        caja = QGroupBox("Lo que entró")
-        contenido = QVBoxLayout(caja)
+        columnas = QHBoxLayout()
+        columnas.addWidget(self.tabla_ingresos, 1)
+        columnas.addWidget(self.tabla_medios)
+
+        grupo = QGroupBox("Lo que entró")
+        contenido = QVBoxLayout(grupo)
         contenido.addLayout(fila)
-        contenido.addWidget(self.tabla_ingresos)
-        return caja
+        contenido.addLayout(columnas)
+        return grupo
 
     # --- datos ---
 
@@ -213,6 +222,7 @@ class PanelCartera(QWidget):
 
         with sesion_de_trabajo() as sesion:
             pagos, total = cotizaciones.ingresos(sesion, desde, hasta)
+            reparto = caja.ingresos_por_medio(pagos)
             filas = [
                 [
                     fecha_corta(pago.fecha),
@@ -225,5 +235,17 @@ class PanelCartera(QWidget):
             ]
 
         comun.llenar(self.tabla_ingresos, filas)
+        comun.llenar(
+            self.tabla_medios,
+            [
+                [
+                    ETIQUETA_MEDIO[medio],
+                    comun.celda(pesos(monto), derecha=True),
+                    comun.celda(f"{monto / total * 100:.0f} %" if total else "—", derecha=True),
+                ]
+                for medio, monto in reparto.items()
+            ],
+        )
+
         dias = (hasta - desde).days + 1
         self.total_ingresos.setText(f"{len(filas)} abonos en {dias} días · {pesos(total)}")

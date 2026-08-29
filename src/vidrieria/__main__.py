@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from vidrieria.config import cargar_config
 from vidrieria.db.session import version_postgres
+from vidrieria.ui import estilo
 
 
 def main() -> int:
@@ -19,6 +20,7 @@ def main() -> int:
     config = cargar_config()
     app = QApplication(sys.argv)
     app.setApplicationName(config.nombre_app)
+    estilo.aplicar(app)
 
     try:
         version_postgres()

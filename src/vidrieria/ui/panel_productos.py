@@ -97,6 +97,7 @@ class PanelProductos(QWidget):
         contenido.addWidget(self._caja_receta())
 
         guardar = QPushButton("Guardar producto")
+        guardar.setObjectName("primario")
         guardar.clicked.connect(self._guardar)
         fila = QHBoxLayout()
         fila.addStretch(1)
@@ -176,7 +177,7 @@ class PanelProductos(QWidget):
 
         ayuda = QLabel(AYUDA_FORMULA)
         ayuda.setWordWrap(True)
-        ayuda.setStyleSheet("color: palette(mid);")
+        ayuda.setObjectName("pista")
 
         caja = QGroupBox("Receta: cuánto consume una unidad de este producto")
         contenido = QVBoxLayout(caja)
@@ -195,6 +196,7 @@ class PanelProductos(QWidget):
         self.prueba_variables = QFormLayout()
 
         calcular = QPushButton("Calcular")
+        calcular.setObjectName("primario")
         calcular.clicked.connect(self._probar)
 
         fila = QHBoxLayout()
@@ -214,7 +216,7 @@ class PanelProductos(QWidget):
         self.tabla_prueba.setMinimumHeight(230)
 
         self.resultado = QLabel("Guarda el producto y pulsa Calcular.")
-        self.resultado.setStyleSheet("font-size: 15px;")
+        self.resultado.setObjectName("cifraGrande")
 
         caja = QGroupBox("Probar la receta (no guarda nada)")
         contenido = QVBoxLayout(caja)

@@ -22,7 +22,7 @@ from vidrieria.services.cotizaciones import (
 )
 from vidrieria.services.maestros import LineaNueva, VariableNueva
 
-TOTAL_ESPERADO = Decimal("444036.60")
+TOTAL_ESPERADO = Decimal("444037")
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def cotizar(sesion, taller, **extra):
 def test_el_total_guardado_es_el_del_motor(sesion, taller):
     cotizacion = cotizar(sesion, taller)
     assert cotizacion.total == TOTAL_ESPERADO
-    assert cotizacion.total_costo == Decimal("276400.00")
+    assert cotizacion.total_costo == Decimal("276400")
 
 
 def test_los_totales_son_la_suma_de_los_renglones(sesion, taller):
@@ -81,7 +81,7 @@ def test_se_guarda_el_desglose_de_materiales(sesion, taller):
     cotizacion = cotizar(sesion, taller)
     desglose = {m.material_nombre: m for m in cotizacion.items[0].materiales}
     assert set(desglose) == {"Perfil marco", "Vidrio 4 mm", "Rodamiento"}
-    assert desglose["Perfil marco"].cantidad_total == Decimal("11.8800")
+    assert desglose["Perfil marco"].cantidad_total == Decimal("11.88")
     assert sum(m.costo for m in cotizacion.items[0].materiales) == cotizacion.total_costo
 
 
@@ -94,7 +94,7 @@ def test_subir_el_precio_no_cambia_una_cotizacion_ya_hecha(sesion, taller):
     sesion.refresh(cotizacion)
 
     assert cotizacion.total == antes
-    assert cotizacion.items[0].materiales[0].precio_unitario == Decimal("12000.00")
+    assert cotizacion.items[0].materiales[0].precio_unitario == Decimal("12000")
 
     nueva = cotizar(sesion, taller)
     assert nueva.total > antes
@@ -161,7 +161,7 @@ def test_no_se_produce_sin_anticipo(sesion, taller):
 
     with pytest.raises(AnticipoInsuficiente) as error:
         cotizaciones.cambiar_estado(sesion, cotizacion, Estado.EN_PRODUCCION)
-    assert "222018.30" in str(error.value)
+    assert "222.019" in str(error.value)
 
 
 def test_no_se_salta_estados(sesion, taller):

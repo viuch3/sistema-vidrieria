@@ -43,6 +43,7 @@ programa se adapta a cómo cotiza él, no al revés.
 | 5 ✅ | PDF de cotización · orden de taller **sin precios** | ✅ el gancho |
 | 6 ✅ | Tablero de estados de obra | ✅ |
 | 7 ✅ | Anticipos, abonos y panel de saldos | ✅ |
+| + ✅ | Gastos del taller y caja del periodo | ✅ |
 | 8 | Datos de ejemplo, pulido visual y prueba en una Mac vieja | ✅ demo |
 
 Cada hito termina en commits revisables y deja la aplicación funcionando.

@@ -7,7 +7,7 @@ El caso base es una ventana corrediza de 2 naves, 1,20 × 1,50 m, dos unidades:
     Rodamiento      2*naves        = 4 u      ×2 =  8,00   +0% =  8,00 u   ×  3.500 =  28.000
                                                                         costo = 276.400
     margen 35 %  →  utilidad  96.740  →  precio sin IVA  373.140
-    IVA 19 %     →  70.896,60         →  total          444.036,60
+    IVA 19 %     →  70.897 (70.896,60 redondeado al peso)  →  total  444.037
 """
 
 from __future__ import annotations
@@ -62,8 +62,18 @@ def test_el_total_coincide_con_el_calculo_a_mano():
     assert resultado.costo_materiales == Decimal("276400.00")
     assert resultado.utilidad == Decimal("96740.00")
     assert resultado.precio_sin_iva == Decimal("373140.00")
-    assert resultado.iva == Decimal("70896.60")
-    assert resultado.total == Decimal("444036.60")
+    assert resultado.iva == Decimal("70897")
+    assert resultado.total == Decimal("444037")
+
+
+def test_todo_sale_en_pesos_enteros():
+    """El peso colombiano no tiene centavos: ningún importe puede traerlos."""
+    resultado = calcular()
+    importes = [resultado.costo_materiales, resultado.utilidad, resultado.precio_sin_iva,
+                resultado.iva, resultado.total]
+    importes += [consumo.costo for consumo in resultado.consumos]
+    for importe in importes:
+        assert importe == importe.to_integral_value(), importe
 
 
 def test_el_desglose_suma_exactamente_el_costo():

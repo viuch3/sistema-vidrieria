@@ -33,16 +33,39 @@ el proyecto se fija en **PySide6 6.7.3 y Python 3.12**, y ninguna dependencia pu
 requerir compilación en esa máquina. El detalle completo está en
 [compatibilidad.md](compatibilidad.md).
 
-## 4 · El dinero se maneja con `Decimal`, nunca con `float`
+## 4 · `Decimal` para el dinero, y todo en pesos enteros
 
 En Python `0.1 + 0.2` da `0.30000000000000004`. Sumando renglones, aplicando margen e
 IVA y redondeando, eso se convierte en un total que no cuadra con la suma impresa
-delante del cliente.
+delante del cliente. Por eso:
 
-- Python: `decimal.Decimal` para todo importe y toda cantidad.
+- Python: `decimal.Decimal` para todo importe y toda cantidad. Nunca se construye un
+  `Decimal` desde un `float`: siempre desde texto o entero.
 - PostgreSQL: `NUMERIC(14,2)` para dinero, `NUMERIC(12,4)` para medidas y cantidades.
-- Un solo lugar redondea, con `ROUND_HALF_UP`, que es como redondea una persona.
-- Nunca se construye un `Decimal` desde un `float`: siempre desde texto o entero.
+
+**Y todo importe se redondea al peso**, no al centavo. El peso colombiano no tiene
+centavos en circulación: cobrar $ 444.036,60 no significa nada en el mostrador, y un
+sistema que los muestra se ve amateur. El redondeo es `ROUND_HALF_UP` —como redondea
+una persona— y ocurre en cada renglón del desglose, no solo al final, para que la
+suma impresa cuadre exactamente con el total.
+
+Las columnas siguen siendo `NUMERIC(14,2)` a propósito: no cuesta nada y deja la
+puerta abierta si algún día hace falta más precisión.
+
+Lo que dice la norma colombiana, que respalda esta decisión:
+
+- El IVA **se puede** aproximar al múltiplo de diez pesos más cercano
+  (Decreto 1625 de 2016). Es opcional, así que aquí se redondea al peso, que es más
+  fino y evita explicaciones.
+- Aproximar al múltiplo de mil aplica a **declaraciones y recibos de pago**
+  (arts. 577 y 802 del Estatuto Tributario), no a las facturas.
+- El redondeo nunca puede ir en contra del consumidor (Ley 1480 de 2011 y la SIC).
+  Redondear al peso con `ROUND_HALF_UP` mueve como máximo 50 centavos por renglón,
+  una cifra que ni siquiera existe físicamente.
+
+No se redondea el total a múltiplos de 100 o 1.000, aunque quede más bonito: eso
+rompería la igualdad entre la suma de los renglones y el total, que es justo lo que
+hace confiable el papel.
 
 ## 5 · Los precios se congelan dentro de la cotización
 
@@ -100,7 +123,7 @@ pantalla de configuración, con un valor inicial razonable que él corrige en la
 
 | Parámetro | Valor inicial | Nota |
 |---|---|---|
-| Moneda | COP, sin decimales al mostrar | |
+| Moneda | COP, en pesos enteros | Ver punto 4 |
 | IVA | 19 %, con opción de no discriminarlo | Muchos talleres cotizan sin IVA |
 | Margen | 35 % | Puede definirse por producto |
 | Desperdicio de perfil | 10 % | |

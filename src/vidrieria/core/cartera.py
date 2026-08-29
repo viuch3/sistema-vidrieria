@@ -11,12 +11,15 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from vidrieria.core.formato import pesos
+
 CERO = Decimal("0")
-CENTAVO = Decimal("0.01")
+PESO = Decimal("1")
 
 
 def _a_pesos(valor: Decimal) -> Decimal:
-    return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    """Redondea al peso. El peso colombiano no tiene centavos en circulación."""
+    return valor.quantize(PESO, rounding=ROUND_HALF_UP)
 
 
 class PagoInvalido(ValueError):
@@ -74,6 +77,7 @@ def validar_abono(monto: Decimal, resumen: Resumen, permitir_exceso: bool = Fals
         raise PagoInvalido("El abono tiene que ser mayor que cero.")
     if not permitir_exceso and monto > resumen.saldo:
         raise PagoInvalido(
-            f"El abono ({monto}) es mayor que el saldo pendiente ({resumen.saldo})."
+            f"El abono de {pesos(monto)} es mayor que el saldo pendiente, "
+            f"que es {pesos(resumen.saldo)}."
         )
     return monto

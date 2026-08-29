@@ -1,19 +1,20 @@
 """Ventana principal: una pestaña por módulo.
 
 El orden de las pestañas es el orden en que se usa el sistema: primero se cotiza,
-después se produce, después se cobra. La configuración va al final porque se toca
-una vez al mes.
+después se produce, después se cobra, y aparte se anota en qué se gastó. La
+configuración va al final porque se toca una vez al mes.
 """
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QMainWindow, QTabWidget
+from PySide6.QtWidgets import QMainWindow, QTabWidget, QVBoxLayout, QWidget
 
 from vidrieria.config import cargar_config
 from vidrieria.db.session import sesion_de_trabajo, version_postgres
 from vidrieria.services import parametros
 from vidrieria.ui.panel_cartera import PanelCartera
 from vidrieria.ui.panel_cotizador import PanelCotizador
+from vidrieria.ui.panel_gastos import PanelGastos
 from vidrieria.ui.panel_materiales import PanelMateriales
 from vidrieria.ui.panel_parametros import PanelParametros
 from vidrieria.ui.panel_productos import PanelProductos
@@ -30,6 +31,7 @@ class VentanaPrincipal(QMainWindow):
         self.cotizador = PanelCotizador()
         self.tablero = PanelTablero()
         self.cartera = PanelCartera()
+        self.gastos = PanelGastos()
         self.materiales = PanelMateriales()
         self.productos = PanelProductos()
         self.parametros = PanelParametros()
@@ -38,12 +40,19 @@ class VentanaPrincipal(QMainWindow):
         self.pestañas.addTab(self.cotizador, "Cotizar")
         self.pestañas.addTab(self.tablero, "Taller")
         self.pestañas.addTab(self.cartera, "Cartera")
+        self.pestañas.addTab(self.gastos, "Gastos")
         self.pestañas.addTab(self.materiales, "Materiales")
         self.pestañas.addTab(self.productos, "Productos y recetas")
         self.pestañas.addTab(self.parametros, "Configuración")
         self.pestañas.currentChanged.connect(self._al_cambiar_de_pestaña)
 
-        self.setCentralWidget(self.pestañas)
+        self.pestañas.setDocumentMode(True)
+
+        centro = QWidget()
+        marco = QVBoxLayout(centro)
+        marco.setContentsMargins(12, 10, 12, 10)
+        marco.addWidget(self.pestañas)
+        self.setCentralWidget(centro)
         self.statusBar().showMessage(self._estado_base_datos())
 
     def _al_cambiar_de_pestaña(self, indice: int) -> None:

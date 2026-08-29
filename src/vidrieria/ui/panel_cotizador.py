@@ -123,6 +123,7 @@ class PanelCotizador(QWidget):
         self.variables = QFormLayout()
 
         agregar = QPushButton("Agregar al presupuesto")
+        agregar.setObjectName("primario")
         agregar.clicked.connect(self._agregar)
 
         fila = QHBoxLayout()
@@ -152,6 +153,7 @@ class PanelCotizador(QWidget):
         quitar = QPushButton("Quitar renglón")
         quitar.clicked.connect(self._quitar)
         self.boton_guardar = QPushButton("Guardar cotización")
+        self.boton_guardar.setObjectName("primario")
         self.boton_guardar.clicked.connect(self._guardar)
         self.boton_pdf = QPushButton("PDF para el cliente")
         self.boton_pdf.clicked.connect(lambda: self._generar_pdf("cliente"))
@@ -163,7 +165,7 @@ class PanelCotizador(QWidget):
         self._habilitar_documentos(False)
 
         self.total = QLabel("Total: $ 0")
-        self.total.setStyleSheet("font-size: 17px; font-weight: 600;")
+        self.total.setObjectName("cifraGrande")
 
         botones = QHBoxLayout()
         botones.addWidget(quitar)

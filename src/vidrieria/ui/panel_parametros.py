@@ -52,7 +52,7 @@ class PanelParametros(QWidget):
             fila = QHBoxLayout()
             fila.addWidget(campo)
             pista = QLabel(ayuda)
-            pista.setStyleSheet("color: palette(mid);")
+            pista.setObjectName("pista")
             fila.addWidget(pista, 1)
             calculo.addRow(etiqueta, fila)
 
@@ -73,6 +73,7 @@ class PanelParametros(QWidget):
         caja_datos.setLayout(datos)
 
         guardar = QPushButton("Guardar cambios")
+        guardar.setObjectName("primario")
         guardar.clicked.connect(self._guardar)
 
         botones = QHBoxLayout()

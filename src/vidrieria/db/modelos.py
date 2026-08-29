@@ -38,7 +38,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from vidrieria.core.estados import Estado
-from vidrieria.core.tipos import MedioPago, TipoMaterial, UnidadMedida
+from vidrieria.core.tipos import CategoriaGasto, MedioPago, TipoMaterial, UnidadMedida
 from vidrieria.db.base import Base, MarcasDeTiempo
 
 # Dinero y cantidades: nunca Float. Ver docs/decisiones.md, punto 4.
@@ -393,3 +393,50 @@ class Pago(Base, MarcasDeTiempo):
 
     def __repr__(self) -> str:
         return f"<Pago {self.monto} {self.medio}>"
+
+
+# ---------------------------------------------------------------------------
+# Gastos: la plata que sale
+# ---------------------------------------------------------------------------
+
+
+class Gasto(Base, MarcasDeTiempo):
+    """Una salida de plata del taller.
+
+    Sirve para responder «¿cuánto llevo gastado en material este mes?», que es la
+    otra mitad de la pregunta que ya responde la cartera. No pretende ser
+    contabilidad: no hay asientos, ni cuentas, ni cierre.
+
+    `material_id` es opcional y solo se llena cuando la compra corresponde a un
+    material del catálogo. Sirve para comparar lo que se paga con el precio que está
+    cargado en la lista.
+    """
+
+    __tablename__ = "gasto"
+    __table_args__ = (
+        _check_enum("categoria", CategoriaGasto, "categoria_gasto"),
+        _check_enum("medio", MedioPago, "medio_pago"),
+        CheckConstraint("monto > 0", name="monto_positivo"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fecha: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    categoria: Mapped[CategoriaGasto] = mapped_column(
+        _enum_texto(CategoriaGasto, "categoria_gasto"), nullable=False
+    )
+    descripcion: Mapped[str] = mapped_column(String(200), nullable=False)
+    proveedor: Mapped[str | None] = mapped_column(String(120))
+    monto: Mapped[Decimal] = mapped_column(DINERO, nullable=False)
+    medio: Mapped[MedioPago] = mapped_column(
+        _enum_texto(MedioPago, "medio_pago"), default=MedioPago.EFECTIVO, nullable=False
+    )
+    nota: Mapped[str | None] = mapped_column(String(200))
+
+    # RESTRICT: si un gasto quedó asociado a un material, ese material no se borra.
+    material_id: Mapped[int | None] = mapped_column(
+        ForeignKey("material.id", ondelete="RESTRICT"), index=True
+    )
+    material: Mapped[Material | None] = relationship()
+
+    def __repr__(self) -> str:
+        return f"<Gasto {self.fecha} {self.categoria} {self.monto}>"

@@ -19,6 +19,7 @@ from vidrieria.db.modelos import (
     Cliente,
     Cotizacion,
     CotizacionItem,
+    Gasto,
     ItemMaterial,
     Material,
     Pago,
@@ -27,7 +28,7 @@ from vidrieria.db.modelos import (
     RecetaLinea,
 )
 from vidrieria.db.session import sesion_de_trabajo
-from vidrieria.services import clientes, cotizaciones, maestros, parametros
+from vidrieria.services import clientes, cotizaciones, gastos, maestros, parametros
 from vidrieria.services.cotizaciones import Renglon
 from vidrieria.services.maestros import LineaNueva, VariableNueva
 
@@ -102,7 +103,7 @@ def _hay_datos(sesion) -> bool:
 def _borrar_todo(sesion) -> None:
     """Borra en orden inverso a las dependencias."""
     for modelo in (
-        Pago, ItemMaterial, CotizacionItem, Cotizacion,
+        Pago, ItemMaterial, CotizacionItem, Cotizacion, Gasto,
         RecetaLinea, ProductoVariable, Producto, Material, Cliente,
     ):
         for fila in sesion.scalars(select(modelo)):
@@ -156,6 +157,26 @@ def cargar(rehacer: bool = False) -> None:
                        documento="900123456-1")
 
         corrediza = sesion.scalar(select(Producto).where(Producto.nombre == "Ventana corrediza"))
+        gastados = [
+            ("Compra de perfilería", "1850000", "MATERIALES", "Perfil marco 3831", 12),
+            ("Lámina de vidrio crudo", "980000", "MATERIALES", "Vidrio crudo 4 mm", 9),
+            ("Rodamientos y felpa", "240000", "MATERIALES", None, 6),
+            ("Arriendo del local", "1200000", "ARRIENDO", None, 5),
+            ("Pago a operario", "800000", "NOMINA", None, 3),
+            ("Acarreo de instalación", "90000", "TRANSPORTE", None, 2),
+            ("Disco de corte", "65000", "HERRAMIENTA", None, 1),
+        ]
+        for descripcion, monto, categoria, material, hace_dias in gastados:
+            gastos.registrar(
+                sesion,
+                descripcion,
+                monto,
+                categoria=categoria,
+                fecha=date.today() - timedelta(days=hace_dias),
+                material_id=por_nombre[material].id if material else None,
+            )
+        print(f"  {len(gastados)} gastos de ejemplo")
+
         cotizacion = cotizaciones.crear(
             sesion,
             don_luis.id,

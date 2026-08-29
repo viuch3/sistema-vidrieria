@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from vidrieria.core import cartera
 from vidrieria.core.estados import EN_EL_TABLERO, EN_MARCHA, Estado, exigir_paso
+from vidrieria.core.formato import pesos, porcentaje
 from vidrieria.core.precios import (
     LineaReceta,
     MaterialCalculo,
@@ -322,11 +323,12 @@ def cambiar_estado(sesion: Session, cotizacion: Cotizacion, nuevo: Estado) -> Co
     if nuevo == Estado.EN_PRODUCCION:
         resumen = resumen_de_cobro(cotizacion)
         if not cartera.cubre_anticipo(resumen, cotizacion.anticipo_pct):
-            minimo = (cotizacion.total * cotizacion.anticipo_pct).quantize(Decimal("0.01"))
+            minimo = (cotizacion.total * cotizacion.anticipo_pct).quantize(Decimal("1"))
             raise AnticipoInsuficiente(
-                f"Para producir hace falta un anticipo de {minimo} "
-                f"({cotizacion.anticipo_pct * 100:.0f} % de {cotizacion.total}). "
-                f"Abonado hasta ahora: {resumen.pagado}."
+                f"Para producir hace falta un anticipo de {pesos(minimo)}, "
+                f"que es el {porcentaje(cotizacion.anticipo_pct)} de {pesos(cotizacion.total)}.\n\n"
+                f"Abonado hasta ahora: {pesos(resumen.pagado)}.\n"
+                f"Falta: {pesos(minimo - resumen.pagado)}."
             )
 
     cotizacion.estado = nuevo

@@ -31,16 +31,19 @@ from vidrieria.core.formulas import FormulaInvalida, evaluar
 
 CERO = Decimal("0")
 UNO = Decimal("1")
-CENTAVO = Decimal("0.01")
+PESO = Decimal("1")
 
 
 def _a_pesos(valor: Decimal) -> Decimal:
-    """Redondea a dos decimales como redondea una persona.
+    """Redondea al peso, como redondea una persona.
 
-    Cada renglón del desglose se redondea aquí para que la suma impresa cuadre
-    exactamente con el total. Redondear solo al final produce desgloses que no suman.
+    El peso colombiano no tiene centavos en circulación: cobrar $ 444.036,60 no
+    significa nada en el mostrador. Se redondea al peso en cada renglón del desglose,
+    no solo al final, para que la suma impresa cuadre exactamente con el total.
+
+    Ver docs/decisiones.md, punto 4.
     """
-    return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    return valor.quantize(PESO, rounding=ROUND_HALF_UP)
 
 
 @dataclass(frozen=True)

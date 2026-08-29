@@ -78,6 +78,7 @@ class PanelMateriales(QWidget):
         formulario.addRow("", self.activo)
 
         self.boton_guardar = QPushButton("Guardar")
+        self.boton_guardar.setObjectName("primario")
         self.boton_guardar.clicked.connect(self._guardar)
         boton_nuevo = QPushButton("Nuevo")
         boton_nuevo.clicked.connect(self.limpiar)
@@ -97,7 +98,7 @@ class PanelMateriales(QWidget):
             "las anteriores guardan su propia copia."
         )
         self.aviso.setWordWrap(True)
-        self.aviso.setStyleSheet("color: palette(mid);")
+        self.aviso.setObjectName("pista")
 
         disposicion = QVBoxLayout(self)
         disposicion.addWidget(self.tabla, 3)

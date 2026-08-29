@@ -80,7 +80,7 @@ class PanelTablero(QWidget):
             trabajos = [
                 {
                     "id": cotizacion.id,
-                    "numero": cotizacion.numero,
+                    "numero": cotizacion.referencia,
                     "cliente": cotizacion.cliente.nombre,
                     "estado": Estado(cotizacion.estado),
                     "fecha": cotizacion.fecha,
@@ -97,7 +97,7 @@ class PanelTablero(QWidget):
                 if trabajo["estado"] not in estados:
                     continue
                 texto = (
-                    f"N.º {trabajo['numero']} · {trabajo['cliente']}\n"
+                    f"{trabajo['numero']} · {trabajo['cliente']}\n"
                     f"{fecha_corta(trabajo['fecha'])} · {pesos(trabajo['total'])}"
                 )
                 if trabajo["saldo"] > 0:
@@ -170,12 +170,12 @@ class PanelTablero(QWidget):
         cotizacion_id, _estado = self._seleccion
 
         with sesion_de_trabajo() as sesion:
-            numero = cotizaciones.obtener(sesion, cotizacion_id).numero
+            numero = cotizaciones.obtener(sesion, cotizacion_id).referencia
 
         destino, _ = QFileDialog.getSaveFileName(
             self,
             "Guardar orden de taller",
-            str(Path.home() / "Desktop" / f"Orden-taller-{numero}.pdf"),
+            str(Path.home() / "Desktop" / f"Taller-{numero}.pdf"),
             "PDF (*.pdf)",
         )
         if not destino:

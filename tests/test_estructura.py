@@ -26,19 +26,35 @@ def _dotted(archivo: Path) -> str:
 
 
 def _nombres_publicos(arbol: ast.Module) -> set[str]:
-    """Lo que otro módulo puede importar o llamar de este."""
+    """Lo que otro módulo puede importar o llamar de este.
+
+    Se entra en los `try` y los `if` del nivel superior: un nombre definido dentro de
+    un `try/except ImportError` es tan público como cualquier otro.
+    """
     nombres: set[str] = set()
-    for nodo in arbol.body:
-        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            nombres.add(nodo.name)
-        elif isinstance(nodo, ast.Assign):
-            nombres.update(t.id for t in nodo.targets if isinstance(t, ast.Name))
-        elif isinstance(nodo, ast.AnnAssign) and isinstance(nodo.target, ast.Name):
-            nombres.add(nodo.target.id)
-        elif isinstance(nodo, ast.Import):
-            nombres.update((a.asname or a.name).split(".")[0] for a in nodo.names)
-        elif isinstance(nodo, ast.ImportFrom):
-            nombres.update(a.asname or a.name for a in nodo.names)
+
+    def recorrer(cuerpo: list[ast.stmt]) -> None:
+        for nodo in cuerpo:
+            if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                nombres.add(nodo.name)
+            elif isinstance(nodo, ast.Assign):
+                nombres.update(t.id for t in nodo.targets if isinstance(t, ast.Name))
+            elif isinstance(nodo, ast.AnnAssign) and isinstance(nodo.target, ast.Name):
+                nombres.add(nodo.target.id)
+            elif isinstance(nodo, ast.Import):
+                nombres.update((a.asname or a.name).split(".")[0] for a in nodo.names)
+            elif isinstance(nodo, ast.ImportFrom):
+                nombres.update(a.asname or a.name for a in nodo.names)
+            elif isinstance(nodo, ast.Try):
+                recorrer(nodo.body)
+                for manejador in nodo.handlers:
+                    recorrer(manejador.body)
+                recorrer(nodo.orelse)
+            elif isinstance(nodo, ast.If):
+                recorrer(nodo.body)
+                recorrer(nodo.orelse)
+
+    recorrer(arbol.body)
     return nombres
 
 

@@ -55,6 +55,13 @@ fi
 echo "3/6  Entorno e instalación de dependencias (tarda: PySide6 pesa)…"
 [ -d .venv ] || "$PY" -m venv .venv
 ./.venv/bin/python -m pip install --quiet --upgrade pip
+# Si hay versiones congeladas se usan esas: el objetivo es que en esta máquina quede
+# exactamente lo mismo que ya se probó, no lo más nuevo que haya hoy en PyPI.
+if [ -f requirements-bloqueado.txt ]; then
+    echo "     · usando las versiones congeladas de requirements-bloqueado.txt"
+    ./.venv/bin/python -m pip install --quiet -r requirements-bloqueado.txt || true
+fi
+
 if ! ./.venv/bin/python -m pip install --quiet .; then
     echo "     ✗ No se pudieron instalar las dependencias."
     echo "       Casi siempre es falta de internet. Conecta la máquina y reintenta."

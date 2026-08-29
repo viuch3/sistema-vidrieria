@@ -248,10 +248,13 @@ class Cotizacion(Base, MarcasDeTiempo):
     __table_args__ = (
         _check_enum("estado", Estado, "estado_cotizacion"),
         CheckConstraint("vigencia_dias > 0", name="vigencia_positiva"),
+        # El consecutivo arranca de nuevo cada año, como en cualquier talonario.
+        UniqueConstraint("anio", "numero", name="numero_unico_por_anio"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    numero: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    anio: Mapped[int] = mapped_column(Integer, nullable=False)
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
     cliente_id: Mapped[int] = mapped_column(
         ForeignKey("cliente.id", ondelete="RESTRICT"), nullable=False, index=True
     )
@@ -282,8 +285,13 @@ class Cotizacion(Base, MarcasDeTiempo):
         back_populates="cotizacion", order_by="Pago.fecha"
     )
 
+    @property
+    def referencia(self) -> str:
+        """Cómo se nombra la cotización en papel: COT-2026-0007."""
+        return f"COT-{self.anio}-{self.numero:04d}"
+
     def __repr__(self) -> str:
-        return f"<Cotizacion {self.numero} {self.estado}>"
+        return f"<Cotizacion {self.referencia} {self.estado}>"
 
 
 class CotizacionItem(Base, MarcasDeTiempo):

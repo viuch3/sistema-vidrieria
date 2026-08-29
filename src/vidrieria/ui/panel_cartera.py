@@ -47,7 +47,8 @@ class PanelCartera(QWidget):
 
     def _grupo_pendientes(self) -> QGroupBox:
         self.tabla = comun.tabla(
-            ["Cliente", "N.º", "Fecha", "Estado", "Total", "Abonado", "Saldo"], estirar=(0, 3)
+            ["Cliente", "Cotización", "Fecha", "Estado", "Total", "Abonado", "Saldo"],
+            estirar=(0, 3),
         )
         self.tabla.itemSelectionChanged.connect(self._al_seleccionar)
 
@@ -103,7 +104,9 @@ class PanelCartera(QWidget):
         ver = QPushButton("Ver")
         ver.clicked.connect(self._ver_ingresos)
 
-        self.tabla_ingresos = comun.tabla(["Fecha", "Cliente", "N.º", "Medio", "Monto"], estirar=1)
+        self.tabla_ingresos = comun.tabla(
+            ["Fecha", "Cliente", "Cotización", "Medio", "Monto"], estirar=1
+        )
         self.total_ingresos = QLabel("")
         self.total_ingresos.setObjectName("cifraGrande")
 
@@ -137,7 +140,7 @@ class PanelCartera(QWidget):
             pendientes = [
                 {
                     "id": cotizacion.id,
-                    "numero": cotizacion.numero,
+                    "numero": cotizacion.referencia,
                     "cliente": cotizacion.cliente.nombre,
                     "fecha": cotizacion.fecha,
                     "estado": str(cotizacion.estado),
@@ -179,7 +182,7 @@ class PanelCartera(QWidget):
         cliente = self.tabla.item(fila, 0).text()
         numero = self.tabla.item(fila, 1).text()
         saldo = self.tabla.item(fila, 6).text()
-        self.destino.setText(f"Abono a la cotización N.º {numero} de {cliente} · saldo {saldo}")
+        self.destino.setText(f"Abono a la cotización {numero} de {cliente} · saldo {saldo}")
 
     # --- acciones ---
 
@@ -227,7 +230,7 @@ class PanelCartera(QWidget):
                 [
                     fecha_corta(pago.fecha),
                     pago.cotizacion.cliente.nombre,
-                    pago.cotizacion.numero,
+                    pago.cotizacion.referencia,
                     ETIQUETA_MEDIO[MedioPago(pago.medio)],
                     comun.celda(pesos(pago.monto), derecha=True),
                 ]

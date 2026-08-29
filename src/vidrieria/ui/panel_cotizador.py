@@ -69,7 +69,7 @@ class PanelCotizador(QWidget):
         self._variables_por_producto: dict[int, list[dict]] = {}
         self._campos_variables: dict[str, QLineEdit] = {}
         self._cotizacion_id: int | None = None
-        self._numero: int | None = None
+        self._numero: str | None = None
 
         disposicion = QVBoxLayout(self)
         disposicion.addWidget(self._caja_cliente())
@@ -369,14 +369,14 @@ class PanelCotizador(QWidget):
                     notas=self.notas.text(),
                 )
                 self._cotizacion_id = cotizacion.id
-                self._numero = numero = cotizacion.numero
+                self._numero = numero = cotizacion.referencia
         except Exception as error:  # noqa: BLE001 - se le muestra al usuario
             comun.aviso(self, error)
             return
 
         self.boton_guardar.setEnabled(False)
         self._habilitar_documentos(True)
-        comun.informar(self, f"Cotización N.º {numero} guardada.")
+        comun.informar(self, f"Cotización {numero} guardada.")
 
     def _generar_pdf(self, cual: str) -> None:
         if self._cotizacion_id is None:
@@ -386,9 +386,7 @@ class PanelCotizador(QWidget):
         # El diálogo de archivo se abre ANTES de tocar la base: dejar una transacción
         # abierta mientras el usuario piensa dónde guardar bloquea la aplicación.
         nombre = (
-            f"Cotizacion-{self._numero}.pdf"
-            if cual == "cliente"
-            else f"Orden-taller-{self._numero}.pdf"
+            f"{self._numero}.pdf" if cual == "cliente" else f"Taller-{self._numero}.pdf"
         )
         destino, _ = QFileDialog.getSaveFileName(
             self, "Guardar PDF", str(Path.home() / "Desktop" / nombre), "PDF (*.pdf)"

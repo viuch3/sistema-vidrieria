@@ -71,13 +71,13 @@ def generar(cotizacion, negocio: Mapping[str, str], destino: Path) -> Path:
     est = estilos()
     doc = documento(
         destino,
-        titulo=f"Orden de trabajo {cotizacion.numero}",
+        titulo=f"Orden de trabajo {cotizacion.referencia}",
         autor=negocio.get("negocio_nombre", ""),
     )
 
     obra = cotizacion.direccion_obra or cotizacion.cliente.direccion or "—"
     elementos: list = [
-        Paragraph(f"Orden de trabajo N.º {cotizacion.numero}", est["titulo"]),
+        Paragraph(f"Orden de trabajo {cotizacion.referencia}", est["titulo"]),
         Paragraph(
             escapar(
                 f"{cotizacion.cliente.nombre} · {fecha_larga(cotizacion.fecha)} · Obra: {obra}"

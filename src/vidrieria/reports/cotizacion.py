@@ -45,7 +45,7 @@ def _encabezado(cotizacion, negocio: Mapping[str, str], est) -> list:
     ]
     vence = cotizacion.fecha + timedelta(days=cotizacion.vigencia_dias)
     derecha = [
-        Paragraph(f"<b>Cotización N.º {cotizacion.numero}</b>", est["normal"]),
+        Paragraph(f"<b>Cotización {cotizacion.referencia}</b>", est["normal"]),
         Paragraph(escapar(fecha_larga(cotizacion.fecha)), est["subtitulo"]),
         Paragraph(f"Válida hasta el {escapar(fecha_larga(vence))}", est["subtitulo"]),
     ]
@@ -146,7 +146,7 @@ def generar(cotizacion, negocio: Mapping[str, str], destino: Path) -> Path:
     est = estilos()
     doc = documento(
         destino,
-        titulo=f"Cotización {cotizacion.numero}",
+        titulo=f"Cotización {cotizacion.referencia}",
         autor=negocio.get("negocio_nombre", ""),
     )
 

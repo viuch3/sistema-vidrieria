@@ -1,5 +1,7 @@
 # Sistema Vidriería
 
+[![CI](https://github.com/viuch3/sistema-vidrieria/actions/workflows/ci.yml/badge.svg)](https://github.com/viuch3/sistema-vidrieria/actions/workflows/ci.yml)
+
 Software de gestión para carpintería de aluminio y vidrio: cotizaciones, órdenes de
 taller, estados de obra y control de cartera.
 
@@ -72,6 +74,7 @@ scripts/      instalación en la Mac del cliente, respaldos, datos de ejemplo
 
 ## Documentación
 
+- [CHANGELOG.md](CHANGELOG.md) — qué cambió en cada versión
 - [docs/decisiones.md](docs/decisiones.md) — por qué está construido así y qué reglas no se rompen
 - [docs/compatibilidad.md](docs/compatibilidad.md) — versiones fijadas y restricciones de la Mac vieja
 

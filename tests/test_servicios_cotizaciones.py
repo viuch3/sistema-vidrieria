@@ -141,6 +141,26 @@ def test_los_numeros_de_cotizacion_son_consecutivos(sesion, taller):
     assert segunda.numero == primera.numero + 1
 
 
+def test_la_referencia_se_lee_como_en_papel(sesion, taller):
+    cotizacion = cotizar(sesion, taller)
+    assert cotizacion.referencia == f"COT-{date.today().year}-{cotizacion.numero:04d}"
+
+
+def test_el_consecutivo_reinicia_cada_año(sesion, taller):
+    """Como un talonario: en enero se vuelve a empezar en 1."""
+    del_ano_pasado = cotizaciones.crear(
+        sesion,
+        taller["cliente"].id,
+        [Renglon(taller["producto"].id, "1.20", "1.50")],
+        fecha=date(date.today().year - 1, 12, 20),
+    )
+    de_este_ano = cotizar(sesion, taller)
+
+    assert del_ano_pasado.numero == 1
+    assert de_este_ano.numero == 1
+    assert del_ano_pasado.referencia != de_este_ano.referencia
+
+
 # --- tablero ---------------------------------------------------------------
 
 

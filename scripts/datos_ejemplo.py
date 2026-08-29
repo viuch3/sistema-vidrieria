@@ -188,7 +188,7 @@ def cargar(rehacer: bool = False) -> None:
             direccion_obra="Carrera 10 # 20-30, apto 302",
             notas="Instalación acordada para la próxima semana.",
         )
-        print(f"  cotización N.º {cotizacion.numero} por {cotizacion.total}")
+        print(f"  cotización {cotizacion.referencia} por {cotizacion.total}")
 
     print("Listo. Abre la aplicación con: ./.venv/bin/vidrieria")
 

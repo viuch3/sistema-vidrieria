@@ -215,8 +215,9 @@ def _recalcular_totales(cotizacion: Cotizacion) -> None:
     cotizacion.total = sum((i.total for i in cotizacion.items), CERO)
 
 
-def _siguiente_numero(sesion: Session) -> int:
-    ultimo = sesion.scalar(select(func.max(Cotizacion.numero)))
+def _siguiente_numero(sesion: Session, anio: int) -> int:
+    """El consecutivo del año. Reinicia en 1 cada enero, como un talonario."""
+    ultimo = sesion.scalar(select(func.max(Cotizacion.numero)).where(Cotizacion.anio == anio))
     return int(ultimo or 0) + 1
 
 
@@ -245,11 +246,13 @@ def crear(
         _armar_item(sesion, renglon, opciones, orden) for orden, renglon in enumerate(renglones)
     ]
 
+    dia = fecha or date.today()
     cotizacion = Cotizacion(
-        numero=_siguiente_numero(sesion),
+        anio=dia.year,
+        numero=_siguiente_numero(sesion, dia.year),
         cliente=cliente,
         estado=Estado.BORRADOR,
-        fecha=fecha or date.today(),
+        fecha=dia,
         vigencia_dias=parametros.leer_entero(sesion, "vigencia_dias"),
         direccion_obra=(direccion_obra or "").strip() or None,
         notas=(notas or "").strip() or None,

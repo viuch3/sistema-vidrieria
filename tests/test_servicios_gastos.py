@@ -101,9 +101,16 @@ def con_una_venta(sesion, perfil):
     producto = maestros.crear_producto(sesion, "Ventana fija")
     maestros.definir_receta(sesion, producto, [LineaNueva(perfil.id, "2 * (ancho + alto)")])
     cliente = clientes.crear(sesion, "Doña Rosa")
+    # Un trabajo grande a propósito: los abonos de las pruebas de abajo tienen que
+    # caber dentro del total, porque el sistema no deja cobrar de más.
     return cotizaciones.crear(
-        sesion, cliente.id, [Renglon(producto.id, "1.00", "1.00", cantidad=1)]
+        sesion, cliente.id, [Renglon(producto.id, "2.00", "2.00", cantidad=10)]
     )
+
+
+def test_el_trabajo_de_prueba_alcanza_para_los_abonos(sesion, con_una_venta):
+    """Si esto falla, las pruebas de abajo fallan por la razón equivocada."""
+    assert con_una_venta.total > Decimal("500000")
 
 
 def test_la_caja_separa_lo_que_entro_por_cada_medio(sesion, con_una_venta):

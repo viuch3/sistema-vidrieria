@@ -12,6 +12,7 @@ from decimal import Decimal
 
 import pytest
 
+from vidrieria.core import cartera
 from vidrieria.core.estados import Estado, TransicionInvalida
 from vidrieria.services import clientes, cotizaciones, maestros, parametros
 from vidrieria.services.cotizaciones import (
@@ -162,6 +163,19 @@ def test_no_se_produce_sin_anticipo(sesion, taller):
     with pytest.raises(AnticipoInsuficiente) as error:
         cotizaciones.cambiar_estado(sesion, cotizacion, Estado.EN_PRODUCCION)
     assert "222.019" in str(error.value)
+
+
+def test_abonar_exactamente_lo_que_pide_el_sistema_alcanza(sesion, taller):
+    """Lo que dice el mensaje y lo que el sistema acepta tienen que ser lo mismo."""
+    cotizacion = cotizar(sesion, taller)
+    cotizaciones.cambiar_estado(sesion, cotizacion, Estado.ENVIADA)
+    cotizaciones.cambiar_estado(sesion, cotizacion, Estado.APROBADA)
+
+    minimo = cartera.anticipo_minimo(cotizacion.total, cotizacion.anticipo_pct)
+    cotizaciones.registrar_pago(sesion, cotizacion, minimo)
+    cotizaciones.cambiar_estado(sesion, cotizacion, Estado.EN_PRODUCCION)
+
+    assert cotizacion.estado == Estado.EN_PRODUCCION
 
 
 def test_no_se_salta_estados(sesion, taller):

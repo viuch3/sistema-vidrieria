@@ -323,7 +323,7 @@ def cambiar_estado(sesion: Session, cotizacion: Cotizacion, nuevo: Estado) -> Co
     if nuevo == Estado.EN_PRODUCCION:
         resumen = resumen_de_cobro(cotizacion)
         if not cartera.cubre_anticipo(resumen, cotizacion.anticipo_pct):
-            minimo = (cotizacion.total * cotizacion.anticipo_pct).quantize(Decimal("1"))
+            minimo = cartera.anticipo_minimo(cotizacion.total, cotizacion.anticipo_pct)
             raise AnticipoInsuficiente(
                 f"Para producir hace falta un anticipo de {pesos(minimo)}, "
                 f"que es el {porcentaje(cotizacion.anticipo_pct)} de {pesos(cotizacion.total)}.\n\n"

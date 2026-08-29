@@ -6,7 +6,13 @@ from decimal import Decimal
 
 import pytest
 
-from vidrieria.core.cartera import PagoInvalido, cubre_anticipo, resumir, validar_abono
+from vidrieria.core.cartera import (
+    PagoInvalido,
+    anticipo_minimo,
+    cubre_anticipo,
+    resumir,
+    validar_abono,
+)
 
 TOTAL = Decimal("444037")
 
@@ -36,6 +42,18 @@ def test_el_anticipo_del_cincuenta_por_ciento():
 
     poquito = resumir(TOTAL, [Decimal("222018")])
     assert not cubre_anticipo(poquito, Decimal("0.5"))
+
+
+def test_el_anticipo_pedido_es_exactamente_el_que_se_acepta():
+    """La mitad de 444.037 es 222.018,5.
+
+    Si se redondeara al peso más cercano, el sistema pediría 222.018 y después
+    rechazaría ese mismo abono por faltar medio peso. Se redondea hacia arriba.
+    """
+    minimo = anticipo_minimo(TOTAL, Decimal("0.5"))
+    assert minimo == Decimal("222019")
+    assert cubre_anticipo(resumir(TOTAL, [minimo]), Decimal("0.5"))
+    assert not cubre_anticipo(resumir(TOTAL, [minimo - 1]), Decimal("0.5"))
 
 
 def test_un_trabajo_en_cero_nunca_cubre_anticipo():

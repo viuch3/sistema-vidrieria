@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from vidrieria.core.formato import pesos
 
@@ -54,15 +54,29 @@ def resumir(total: Decimal, pagos: Iterable[Decimal]) -> Resumen:
     )
 
 
+def anticipo_minimo(total: Decimal, anticipo_pct: Decimal) -> Decimal:
+    """Lo mínimo que hay que abonar para poder producir.
+
+    Se redondea **hacia arriba**, no al peso más cercano. Con el redondeo normal, la
+    mitad de 444.037 da 222.018, y abonar esa cifra exacta seguiría siendo menos del
+    50 %: el sistema pediría un número que después rechazaría por un peso. Un error
+    así, en el mostrador, no se entiende ni se perdona.
+    """
+    return (Decimal(total) * Decimal(anticipo_pct)).quantize(PESO, rounding=ROUND_CEILING)
+
+
 def cubre_anticipo(resumen: Resumen, anticipo_pct: Decimal) -> bool:
     """¿Lo abonado alcanza el anticipo que exige el negocio?
 
     Es la condición para mandar un trabajo a producción: sin esto, el taller compra
     material con plata propia.
+
+    Compara contra `anticipo_minimo` y no contra la proporción, para que la cifra que
+    se le pide al cliente y la que el sistema acepta sean exactamente la misma.
     """
     if resumen.total <= CERO:
         return False
-    return resumen.proporcion_pagada >= Decimal(anticipo_pct)
+    return resumen.pagado >= anticipo_minimo(resumen.total, anticipo_pct)
 
 
 def validar_abono(monto: Decimal, resumen: Resumen, permitir_exceso: bool = False) -> Decimal:
